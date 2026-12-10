@@ -1,0 +1,21 @@
+[package]
+name = "scan3d-rust"
+version = "1.2.0"
+description = "Scan 3D: visor CBCT dental en Rust (Tauri v2)"
+authors = ["odontOS"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+scan3d-core = { path = "../crates/scan3d-core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["clock"] }
+tempfile = "3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }

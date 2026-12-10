@@ -1,0 +1,15 @@
+[package]
+name = "scan3d-web"
+version = "1.2.0"
+edition = "2021"
+description = "Servidor web en Rust para ver escáneres CBCT (DICOM/ZIP/RAR/OIM) en el navegador sin instalar nada"
+
+[dependencies]
+scan3d-core = { path = "../scan3d-core" }
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["cors", "limit"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+uuid = { version = "1", features = ["v4"] }

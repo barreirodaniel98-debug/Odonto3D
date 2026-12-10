@@ -1,0 +1,10 @@
+[workspace]
+members = ["crates/scan3d-core", "crates/scan3d-web", "src-tauri"]
+resolver = "2"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = 3
+strip = true

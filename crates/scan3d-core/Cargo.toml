@@ -1,0 +1,19 @@
+[package]
+name = "scan3d-core"
+version = "1.2.0"
+edition = "2021"
+description = "Motor CBCT/DICOM/ZIP/OIM puro en Rust (reutilizable en escritorio Tauri y servidor Linux VPS)"
+
+[dependencies]
+dicom-object = "0.8"
+dicom-dictionary-std = "0.8"
+dicom-pixeldata = "0.8"
+flate2 = "1"
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+unrar = "0.5"
+rand = "0.8"
+tempfile = "3"
+chrono = { version = "0.4", features = ["clock"] }

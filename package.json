@@ -1,0 +1,15 @@
+{
+  "name": "scan3d-rust",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Scan 3D CBCT viewer en Rust (Tauri v2 + librería reutilizable scan3d-core para VPS)",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:mac": "tauri build --bundles app,dmg",
+    "build:win": "tauri build --bundles nsis"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}
