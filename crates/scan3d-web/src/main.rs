@@ -4,7 +4,7 @@ use axum::http::{header, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use scan3d_core::{load_input, read_oim, write_dicom_zip, write_oim};
+use scan3d_core::{flip_volume, load_input, read_oim, write_dicom_zip, write_oim};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -73,6 +73,19 @@ impl ServerState {
         let c = map.get_mut(id)?;
         c.last_used = Instant::now();
         Some((c.meta.clone(), c.vol.clone()))
+    }
+
+    fn flip_case(&self, id: &str, eje: &str) -> Result<(), String> {
+        let mut map = self.cases.lock().unwrap();
+        let c = map
+            .get_mut(id)
+            .ok_or_else(|| "Sesión expirada. Vuelve a cargar el escáner.".to_string())?;
+        let nx = c.meta.get("nx").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+        let ny = c.meta.get("ny").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+        let nz = c.meta.get("nz").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+        flip_volume(&mut c.vol, nx, ny, nz, eje)?;
+        c.last_used = Instant::now();
+        Ok(())
     }
 }
 
@@ -334,6 +347,22 @@ async fn export_dicom_download(
     }
 }
 
+#[derive(Deserialize)]
+struct FlipReq {
+    eje: String,
+}
+
+async fn flip_study_volume(
+    State(state): State<Arc<ServerState>>,
+    Path(id): Path<String>,
+    Json(req): Json<FlipReq>,
+) -> Response {
+    match state.flip_case(&id, &req.eje) {
+        Ok(()) => Json(json!({ "ok": true })).into_response(),
+        Err(msg) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": msg }))).into_response(),
+    }
+}
+
 #[tokio::main]
 async fn main() {
     let port: u16 = std::env::var("PORT")
@@ -349,6 +378,7 @@ async fn main() {
         .route("/api/health", get(health))
         .route("/api/upload", post(upload_study))
         .route("/api/volume/{id}", get(get_volume))
+        .route("/api/flip/{id}", post(flip_study_volume))
         .route("/api/save/{id}", post(save_oim_download))
         .route("/api/export-dicom/{id}", post(export_dicom_download))
         .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))

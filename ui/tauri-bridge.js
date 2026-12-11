@@ -42,8 +42,18 @@
       nombre: nombre || null,
     }),
     rutaDeArchivo: () => '',
+    voltearVolumen: (eje) => invoke('voltear_volumen', { eje }),
     onMenu: (fn) => { event.listen('menu', (e) => fn(e.payload)); },
     onAbrirVdc: (fn) => { event.listen('abrir-vdc', (e) => fn(e.payload)); },
+    onAbrirDicom: (fn) => { event.listen('abrir-dicom', (e) => fn(e.payload)); },
     onProgreso: (fn) => { event.listen('carga-progreso', (e) => fn(e.payload)); },
+    onDrop: ({ enter, leave, drop }) => {
+      event.listen('tauri://drag-enter', () => { if (enter) enter(); });
+      event.listen('tauri://drag-leave', () => { if (leave) leave(); });
+      event.listen('tauri://drag-drop', (e) => {
+        const paths = (e && e.payload && e.payload.paths) || [];
+        if (drop && paths.length) drop(paths);
+      });
+    },
   };
 })();

@@ -1,5 +1,5 @@
 use dicom_dictionary_std::tags;
-use dicom_object::{open_file, DefaultDicomObject, OpenFileOptions, Tag};
+use dicom_object::{open_file, DefaultDicomObject, InMemDicomObject, OpenFileOptions, Tag};
 use dicom_pixeldata::{ConvertOptions, ModalityLutOption, PixelDecoder, VoiLutOption};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -12,6 +12,15 @@ const TOL_HUECO: f64 = 1.5;
 const TOL_INCL: f64 = 0.9998476951563913; // cos(1 deg)
 const TOL_ISO: f64 = 0.001;
 const MAX_VOL: usize = 1_610_612_736; // 1.5 GB
+
+// Secuencias Enhanced CT / Enhanced Multiframe CBCT (Planmeca, Carestream, NewTom, Morita, Vatech, i-CAT)
+const TAG_SHARED_FG: Tag = Tag(0x5200, 0x9229);
+const TAG_PER_FRAME_FG: Tag = Tag(0x5200, 0x9230);
+const TAG_PIXEL_MEASURES_SEQ: Tag = Tag(0x0028, 0x9110);
+const TAG_PLANE_POS_SEQ: Tag = Tag(0x0020, 0x9113);
+const TAG_PLANE_ORI_SEQ: Tag = Tag(0x0020, 0x9116);
+const TAG_PIXEL_VAL_TRANS_SEQ: Tag = Tag(0x0028, 0x9145);
+const TAG_GRID_FRAME_OFFSET_VEC: Tag = Tag(0x3004, 0x000C);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PatientMeta {
@@ -129,12 +138,48 @@ fn walk_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn tag_str(obj: &DefaultDicomObject, tag: Tag) -> String {
+fn tag_str_in(obj: &InMemDicomObject, tag: Tag) -> String {
     obj.element(tag)
         .ok()
         .and_then(|e| e.to_str().ok())
         .map(|s| s.trim_matches('\0').trim().to_string())
         .unwrap_or_default()
+}
+
+fn tag_str(obj: &DefaultDicomObject, tag: Tag) -> String {
+    tag_str_in(obj, tag)
+}
+
+fn seq_item(obj: &InMemDicomObject, seq_tag: Tag, idx: usize) -> Option<&InMemDicomObject> {
+    obj.element(seq_tag).ok()?.items()?.get(idx)
+}
+
+fn nested_tag_str(
+    fg: Option<&InMemDicomObject>,
+    sub_seq: Tag,
+    leaf_tag: Tag,
+) -> Option<String> {
+    let sub = seq_item(fg?, sub_seq, 0)?;
+    let s = tag_str_in(sub, leaf_tag);
+    if s.is_empty() {
+        None
+    } else {
+        Some(s)
+    }
+}
+
+fn first_non_empty<I, S>(it: I) -> String
+where
+    I: IntoIterator<Item = Option<S>>,
+    S: Into<String>,
+{
+    for item in it.into_iter().flatten() {
+        let s: String = item.into();
+        if !s.is_empty() {
+            return s;
+        }
+    }
+    String::new()
 }
 
 fn tag_u16(obj: &DefaultDicomObject, tag: Tag) -> Option<u16> {
@@ -186,6 +231,70 @@ fn compute_normal(o: &[f64]) -> Option<[f64; 3]> {
     }
 }
 
+/// Normaliza el vector de apilado para que en adquisiciones axiales (|nz| >= 0.5)
+/// el eje Z crezca siempre de Inferior (z=0) a Superior (z=nz-1, cabeza arriba en LPS).
+fn canonical_sort_normal(nor: [f64; 3]) -> [f64; 3] {
+    if nor[2].abs() >= 0.5 && nor[2] < 0.0 {
+        [-nor[0], -nor[1], -nor[2]]
+    } else {
+        nor
+    }
+}
+
+fn apply_inplane_flips(slice: &mut [u8], rows: usize, cols: usize, flip_x: bool, flip_y: bool) {
+    if (!flip_x && !flip_y) || rows == 0 || cols == 0 || slice.len() < rows * cols {
+        return;
+    }
+    if flip_x {
+        for r in 0..rows {
+            let row = &mut slice[r * cols..(r + 1) * cols];
+            row.reverse();
+        }
+    }
+    if flip_y {
+        for r in 0..(rows / 2) {
+            let top = r * cols;
+            let bot = (rows - 1 - r) * cols;
+            for c in 0..cols {
+                slice.swap(top + c, bot + c);
+            }
+        }
+    }
+}
+
+fn extract_rescale(
+    ds: &DefaultDicomObject,
+    shared_fg: Option<&InMemDicomObject>,
+    pf_fg: Option<&InMemDicomObject>,
+) -> (f64, f64, bool) {
+    let slope_s = first_non_empty([
+        nested_tag_str(pf_fg, TAG_PIXEL_VAL_TRANS_SEQ, tags::RESCALE_SLOPE),
+        Some(tag_str(ds, tags::RESCALE_SLOPE)),
+        nested_tag_str(shared_fg, TAG_PIXEL_VAL_TRANS_SEQ, tags::RESCALE_SLOPE),
+    ]);
+    let inter_s = first_non_empty([
+        nested_tag_str(pf_fg, TAG_PIXEL_VAL_TRANS_SEQ, tags::RESCALE_INTERCEPT),
+        Some(tag_str(ds, tags::RESCALE_INTERCEPT)),
+        nested_tag_str(shared_fg, TAG_PIXEL_VAL_TRANS_SEQ, tags::RESCALE_INTERCEPT),
+    ]);
+    let mut slope = if slope_s.is_empty() {
+        1.0
+    } else {
+        slope_s.parse::<f64>().unwrap_or(0.0)
+    };
+    let mut pend_inv = false;
+    if !slope.is_finite() || slope == 0.0 {
+        slope = 1.0;
+        pend_inv = true;
+    }
+    let inter = inter_s
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite())
+        .unwrap_or(0.0);
+    (slope, inter, pend_inv)
+}
+
 fn dr(a: f64, b: f64) -> f64 {
     (a - b).abs() / b
 }
@@ -208,6 +317,9 @@ struct SeriesGroup {
     esc_var: bool,
     iop: String,
     nor: Option<[f64; 3]>,
+    flip_x: bool,
+    flip_y: bool,
+    sbs_neg: bool,
     con_pos: bool,
     esp: Option<f64>,
     sl: Vec<SliceEntry>,
@@ -221,8 +333,8 @@ fn build_quant_lut(
     bits_stored: u16,
     signed: bool,
     pad: Option<i32>,
-) -> [u8; 65536] {
-    let mut lut = [0u8; 65536];
+) -> Vec<u8> {
+    let mut lut = vec![0u8; 65536];
     let bs = if bits_stored > 0 && bits_stored <= 16 {
         bits_stored
     } else {
@@ -254,7 +366,7 @@ fn build_quant_lut(
     lut
 }
 
-fn quantize_u16_slice(vals: &[u16], n: usize, lut: &[u8; 65536]) -> Vec<u8> {
+fn quantize_u16_slice(vals: &[u16], n: usize, lut: &[u8]) -> Vec<u8> {
     let mut out = vec![0u8; n];
     for (dst, &raw) in out.iter_mut().zip(vals.iter().take(n)) {
         *dst = lut[raw as usize];
@@ -262,7 +374,7 @@ fn quantize_u16_slice(vals: &[u16], n: usize, lut: &[u8; 65536]) -> Vec<u8> {
     out
 }
 
-fn quantize_i16_slice(vals: &[i16], n: usize, lut: &[u8; 65536]) -> Vec<u8> {
+fn quantize_i16_slice(vals: &[i16], n: usize, lut: &[u8]) -> Vec<u8> {
     let mut out = vec![0u8; n];
     for (dst, &raw) in out.iter_mut().zip(vals.iter().take(n)) {
         *dst = lut[raw as u16 as usize];
@@ -398,23 +510,102 @@ where
             .parse::<i64>()
             .unwrap_or(0);
 
+        let shared_fg = seq_item(&ds, TAG_SHARED_FG, 0);
+        let pf0_fg = seq_item(&ds, TAG_PER_FRAME_FG, 0);
+
+        let top_ipp_str = tag_str(&ds, tags::IMAGE_POSITION_PATIENT);
+        let shared_ipp_str = nested_tag_str(shared_fg, TAG_PLANE_POS_SEQ, tags::IMAGE_POSITION_PATIENT)
+            .unwrap_or_default();
+        let gfov = parse_nums(&tag_str(&ds, TAG_GRID_FRAME_OFFSET_VEC));
+
+        let base_iop_str = first_non_empty([
+            Some(tag_str(&ds, tags::IMAGE_ORIENTATION_PATIENT)),
+            nested_tag_str(shared_fg, TAG_PLANE_ORI_SEQ, tags::IMAGE_ORIENTATION_PATIENT),
+            nested_tag_str(pf0_fg, TAG_PLANE_ORI_SEQ, tags::IMAGE_ORIENTATION_PATIENT),
+        ]);
+
+        let base_ps_str = first_non_empty([
+            Some(tag_str(&ds, tags::PIXEL_SPACING)),
+            nested_tag_str(shared_fg, TAG_PIXEL_MEASURES_SEQ, tags::PIXEL_SPACING),
+            nested_tag_str(pf0_fg, TAG_PIXEL_MEASURES_SEQ, tags::PIXEL_SPACING),
+        ]);
+        let imager_ps_str = tag_str(&ds, tags::IMAGER_PIXEL_SPACING);
+
+        let base_sbs_str = first_non_empty([
+            Some(tag_str(&ds, tags::SPACING_BETWEEN_SLICES)),
+            nested_tag_str(shared_fg, TAG_PIXEL_MEASURES_SEQ, tags::SPACING_BETWEEN_SLICES),
+            nested_tag_str(pf0_fg, TAG_PIXEL_MEASURES_SEQ, tags::SPACING_BETWEEN_SLICES),
+        ]);
+        let base_st_str = first_non_empty([
+            Some(tag_str(&ds, tags::SLICE_THICKNESS)),
+            nested_tag_str(shared_fg, TAG_PIXEL_MEASURES_SEQ, tags::SLICE_THICKNESS),
+            nested_tag_str(pf0_fg, TAG_PIXEL_MEASURES_SEQ, tags::SLICE_THICKNESS),
+        ]);
+
+        let series_uid = tag_str(&ds, tags::SERIES_INSTANCE_UID);
+        let sop = tag_str(&ds, tags::SOP_INSTANCE_UID);
+
         for fr in 0..nf {
             let inst = if nf > 1 {
                 inst_f * (nf as i64) + (fr as i64)
             } else {
                 inst_f
             };
-            let ipp_vec = parse_nums(&tag_str(&ds, tags::IMAGE_POSITION_PATIENT));
-            let raw_iop = tag_str(&ds, tags::IMAGE_ORIENTATION_PATIENT);
-            let nor = compute_normal(&parse_nums(&raw_iop));
-            let con_pos = ipp_vec.len() == 3 && ipp_vec.iter().all(|v| v.is_finite());
+            let pf_fg = if nf > 1 || shared_fg.is_some() || pf0_fg.is_some() {
+                seq_item(&ds, TAG_PER_FRAME_FG, fr as usize)
+            } else {
+                None
+            };
+
+            let raw_iop = nested_tag_str(pf_fg, TAG_PLANE_ORI_SEQ, tags::IMAGE_ORIENTATION_PATIENT)
+                .unwrap_or_else(|| base_iop_str.clone());
+            let iop_nums = parse_nums(&raw_iop);
+            let raw_nor = compute_normal(&iop_nums);
+            let sort_nor = raw_nor.map(canonical_sort_normal);
+            let is_axial = raw_nor.map(|n| n[2].abs() >= 0.5).unwrap_or(true);
+            let flip_x = is_axial && iop_nums.len() == 6 && iop_nums[0] < -0.5;
+            let flip_y = is_axial && iop_nums.len() == 6 && iop_nums[4] < -0.5;
+
+            // Posición espacial por frame: en multiframe (nf > 1) exige PlanePositionSequence por frame
+            // o GridFrameOffsetVector para no colapsar 500 frames en una misma posición constante.
+            let pf_ipp_str =
+                nested_tag_str(pf_fg, TAG_PLANE_POS_SEQ, tags::IMAGE_POSITION_PATIENT);
+            let mut ipp_vec = if let Some(ref s_ipp) = pf_ipp_str {
+                parse_nums(s_ipp)
+            } else if nf == 1 {
+                let v = parse_nums(&top_ipp_str);
+                if v.len() == 3 {
+                    v
+                } else {
+                    parse_nums(&shared_ipp_str)
+                }
+            } else if gfov.len() == nf as usize {
+                let mut base = parse_nums(&top_ipp_str);
+                if base.len() != 3 {
+                    base = parse_nums(&shared_ipp_str);
+                }
+                if base.len() == 3 {
+                    let off = gfov[fr as usize];
+                    let n = raw_nor.unwrap_or([0.0, 0.0, 1.0]);
+                    vec![base[0] + n[0] * off, base[1] + n[1] * off, base[2] + n[2] * off]
+                } else {
+                    Vec::new()
+                }
+            } else {
+                Vec::new()
+            };
+            if ipp_vec.len() != 3 || !ipp_vec.iter().all(|v| v.is_finite()) {
+                ipp_vec.clear();
+            }
+
+            let con_pos = ipp_vec.len() == 3;
             let ipp = if con_pos {
                 [ipp_vec[0], ipp_vec[1], ipp_vec[2]]
             } else {
                 [0.0, 0.0, 0.0]
             };
             let z = if con_pos {
-                if let Some(n) = nor {
+                if let Some(n) = sort_nor {
                     ipp[0] * n[0] + ipp[1] * n[1] + ipp[2] * n[2]
                 } else {
                     ipp[2]
@@ -423,18 +614,22 @@ where
                 inst as f64
             };
 
-            let p0 = escala(&tag_str(&ds, tags::PIXEL_SPACING));
-            let ps = p0.or_else(|| escala(&tag_str(&ds, tags::IMAGER_PIXEL_SPACING)));
-            let iop = if raw_iop.is_empty() {
+            let ps_frame_str = nested_tag_str(pf_fg, TAG_PIXEL_MEASURES_SEQ, tags::PIXEL_SPACING);
+            let p0 = ps_frame_str
+                .as_deref()
+                .and_then(escala)
+                .or_else(|| escala(&base_ps_str));
+            let ps = p0.or_else(|| escala(&imager_ps_str));
+
+            let iop = if iop_nums.is_empty() {
                 String::new()
             } else {
-                parse_nums(&raw_iop)
+                iop_nums
                     .iter()
                     .map(|v| format!("{:.2}", if v.abs() < 0.005 { 0.0 } else { *v }))
                     .collect::<Vec<_>>()
                     .join(",")
             };
-            let series_uid = tag_str(&ds, tags::SERIES_INSTANCE_UID);
             let uid = format!(
                 "{}|{}x{}|{}",
                 if series_uid.is_empty() { "?" } else { &series_uid },
@@ -442,15 +637,23 @@ where
                 cols,
                 iop
             );
-            let sop = tag_str(&ds, tags::SOP_INSTANCE_UID);
 
-            let esp = [
-                tag_str(&ds, tags::SPACING_BETWEEN_SLICES),
-                tag_str(&ds, tags::SLICE_THICKNESS),
-            ]
-            .iter()
-            .filter_map(|s| s.parse::<f64>().ok())
-            .find(|&v| valido(v));
+            let sbs_val = nested_tag_str(
+                pf_fg,
+                TAG_PIXEL_MEASURES_SEQ,
+                tags::SPACING_BETWEEN_SLICES,
+            )
+            .unwrap_or_else(|| base_sbs_str.clone())
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite() && *v != 0.0);
+            let sbs_neg = sbs_val.map(|v| v < 0.0).unwrap_or(false);
+            let st_val = nested_tag_str(pf_fg, TAG_PIXEL_MEASURES_SEQ, tags::SLICE_THICKNESS)
+                .unwrap_or_else(|| base_st_str.clone())
+                .parse::<f64>()
+                .ok()
+                .filter(|&v| valido(v));
+            let esp = sbs_val.map(|v| v.abs()).filter(|&v| valido(v)).or(st_val);
 
             let g = series.entry(uid).or_insert_with(|| SeriesGroup {
                 rows,
@@ -461,7 +664,10 @@ where
                 aprox: p0.is_none() && ps.is_some(),
                 esc_var: false,
                 iop,
-                nor,
+                nor: sort_nor,
+                flip_x,
+                flip_y,
+                sbs_neg,
                 con_pos: true,
                 esp,
                 sl: Vec::new(),
@@ -482,7 +688,7 @@ where
                 if nf > 1 {
                     format!("{sop}#{fr}")
                 } else {
-                    sop
+                    sop.clone()
                 }
             } else {
                 pk.clone()
@@ -547,6 +753,9 @@ where
         }
     } else {
         s.sl.sort_by_key(|a| a.inst);
+        if s.sbs_neg {
+            s.sl.reverse();
+        }
     }
 
     let med = if !dif.is_empty() {
@@ -650,6 +859,8 @@ where
     }
     let groups: Vec<(&Path, Vec<(usize, u32)>)> = by_path.into_iter().collect();
 
+    let flip_x = s.flip_x;
+    let flip_y = s.flip_y;
     let per_file_results: Result<Vec<Vec<(usize, Vec<u8>, bool)>>, String> = groups
         .into_par_iter()
         .map(|(path, items)| {
@@ -661,24 +872,16 @@ where
             })?;
             let rows = tag_u16(&ds, tags::ROWS).unwrap_or(s.rows as u16) as usize;
             let cols = tag_u16(&ds, tags::COLUMNS).unwrap_or(s.cols as u16) as usize;
-            let mut slope = tag_str(&ds, tags::RESCALE_SLOPE)
-                .parse::<f64>()
-                .unwrap_or(1.0);
-            let mut pend_inv = false;
-            if !slope.is_finite() || slope == 0.0 {
-                slope = 1.0;
-                pend_inv = true;
-            }
-            let inter = tag_str(&ds, tags::RESCALE_INTERCEPT)
-                .parse::<f64>()
-                .ok()
-                .filter(|v| v.is_finite())
-                .unwrap_or(0.0);
+            let shared_fg = seq_item(&ds, TAG_SHARED_FG, 0);
+            let pf0_fg = seq_item(&ds, TAG_PER_FRAME_FG, 0);
+            let (base_slope, base_inter, base_pend_inv) = extract_rescale(&ds, shared_fg, pf0_fg);
             let signed = tag_u16(&ds, tags::PIXEL_REPRESENTATION).unwrap_or(0) == 1;
             let bits_stored = tag_u16(&ds, tags::BITS_STORED).unwrap_or(16);
             let mono1 = tag_str(&ds, tags::PHOTOMETRIC_INTERPRETATION) == "MONOCHROME1";
             let pad = tag_i32(&ds, tags::PIXEL_PADDING_VALUE);
-            let lut = build_quant_lut(slope, inter, mono1, bits_stored, signed, pad);
+            let base_lut =
+                build_quant_lut(base_slope, base_inter, mono1, bits_stored, signed, pad);
+            let has_per_frame_fg = ds.element(TAG_PER_FRAME_FG).is_ok();
             let n = rows * cols;
             let opts = ConvertOptions::new()
                 .with_modality_lut(ModalityLutOption::None)
@@ -688,20 +891,36 @@ where
             items
                 .into_par_iter()
                 .map(|(idx, frame)| {
+                    let (frame_lut, pend_inv) = if has_per_frame_fg {
+                        let pf = seq_item(&ds, TAG_PER_FRAME_FG, frame as usize);
+                        let (sl, it, pi) = extract_rescale(&ds, shared_fg, pf);
+                        if (sl - base_slope).abs() > 1e-9 || (it - base_inter).abs() > 1e-6 {
+                            (
+                                Some(build_quant_lut(sl, it, mono1, bits_stored, signed, pad)),
+                                pi,
+                            )
+                        } else {
+                            (None, pi || base_pend_inv)
+                        }
+                    } else {
+                        (None, base_pend_inv)
+                    };
+                    let lut_ref = frame_lut.as_ref().unwrap_or(&base_lut);
                     let decoded = ds
                         .decode_pixel_data_frame(frame)
                         .map_err(|e| format!("No se pudo decodificar {fname}: {e}"))?;
-                    let u = if signed {
+                    let mut u = if signed {
                         let vals = decoded
                             .to_vec_with_options::<i16>(&opts)
                             .map_err(|e| e.to_string())?;
-                        quantize_i16_slice(&vals, n, &lut)
+                        quantize_i16_slice(&vals, n, lut_ref)
                     } else {
                         let vals = decoded
                             .to_vec_with_options::<u16>(&opts)
                             .map_err(|e| e.to_string())?;
-                        quantize_u16_slice(&vals, n, &lut)
+                        quantize_u16_slice(&vals, n, lut_ref)
                     };
+                    apply_inplane_flips(&mut u, rows, cols, flip_x, flip_y);
                     let done = dec_done.fetch_add(1, Ordering::Relaxed) + 1;
                     let pct = 26u8 + (((done * 52) / total_slices) as u8).min(52);
                     if pct > dec_last.load(Ordering::Relaxed)
@@ -826,4 +1045,205 @@ where
         },
         vol,
     })
+}
+
+/// Voltea un volumen 3D (`nx * ny * nz`) sobre el eje `"z"` (arriba/abajo) o `"x"` (espejo der./izq.).
+pub fn flip_volume(vol: &mut [u8], nx: usize, ny: usize, nz: usize, axis: &str) -> Result<(), String> {
+    let area = nx.saturating_mul(ny);
+    if area == 0 || nz == 0 || vol.len() != area.saturating_mul(nz) {
+        return Err("Dimensiones de volumen inválidas.".to_string());
+    }
+    match axis {
+        "z" => {
+            let mut tmp = vec![0u8; area];
+            for k in 0..(nz / 2) {
+                let a = k * area;
+                let b = (nz - 1 - k) * area;
+                tmp.copy_from_slice(&vol[a..a + area]);
+                vol.copy_within(b..b + area, a);
+                vol[b..b + area].copy_from_slice(&tmp);
+            }
+            Ok(())
+        }
+        "x" => {
+            vol.par_chunks_mut(nx).for_each(|row| {
+                row.reverse();
+            });
+            Ok(())
+        }
+        _ => Err("Eje de volteo no soportado.".to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dicom_core::value::{DataSetSequence, PixelFragmentSequence, PrimitiveValue, Value as DVal};
+    use dicom_core::{DataElement, VR};
+
+    #[test]
+    fn enhanced_ct_multiframe_functional_groups_and_lps_z_order() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dcm_path = tmp.path().join("planmeca_enhanced.dcm");
+
+        let rows = 8u16;
+        let cols = 8u16;
+        let nf = 24usize;
+
+        // SharedFunctionalGroupsSequence (5200,9229) con PixelMeasures, PlaneOrientation y Rescale
+        let mut pm = InMemDicomObject::new_empty();
+        pm.put(DataElement::new(tags::PIXEL_SPACING, VR::DS, PrimitiveValue::from("0.1500\\0.1500")));
+        pm.put(DataElement::new(tags::SLICE_THICKNESS, VR::DS, PrimitiveValue::from("0.1500")));
+
+        let mut po = InMemDicomObject::new_empty();
+        po.put(DataElement::new(
+            tags::IMAGE_ORIENTATION_PATIENT,
+            VR::DS,
+            PrimitiveValue::from("1.0\\0.0\\0.0\\0.0\\1.0\\0.0"),
+        ));
+
+        let mut pvt = InMemDicomObject::new_empty();
+        pvt.put(DataElement::new(tags::RESCALE_INTERCEPT, VR::DS, PrimitiveValue::from("-1000")));
+        pvt.put(DataElement::new(tags::RESCALE_SLOPE, VR::DS, PrimitiveValue::from("1")));
+
+        let mut shared_item = InMemDicomObject::new_empty();
+        shared_item.put(DataElement::new(
+            TAG_PIXEL_MEASURES_SEQ,
+            VR::SQ,
+            DVal::Sequence(DataSetSequence::from(vec![pm])),
+        ));
+        shared_item.put(DataElement::new(
+            TAG_PLANE_ORI_SEQ,
+            VR::SQ,
+            DVal::Sequence(DataSetSequence::from(vec![po])),
+        ));
+        shared_item.put(DataElement::new(
+            TAG_PIXEL_VAL_TRANS_SEQ,
+            VR::SQ,
+            DVal::Sequence(DataSetSequence::from(vec![pvt])),
+        ));
+
+        // PerFrameFunctionalGroupsSequence (5200,9230): Frame 0 = Superior (z = 3.60), Frame 23 = Inferior (z = 0.15)
+        let mut pf_items = Vec::with_capacity(nf);
+        let mut px_words: Vec<u16> = Vec::with_capacity(nf * (rows as usize) * (cols as usize));
+        for fr in 0..nf {
+            let z_mm = (nf - fr) as f64 * 0.15;
+            let mut pp = InMemDicomObject::new_empty();
+            pp.put(DataElement::new(
+                tags::IMAGE_POSITION_PATIENT,
+                VR::DS,
+                PrimitiveValue::from(format!("0\\0\\{z_mm:.4}")),
+            ));
+            let mut pf = InMemDicomObject::new_empty();
+            pf.put(DataElement::new(
+                TAG_PLANE_POS_SEQ,
+                VR::SQ,
+                DVal::Sequence(DataSetSequence::from(vec![pp])),
+            ));
+            pf_items.push(pf);
+
+            // Frame 0 (Superior) tiene raw=2500 (HU=1500), Frame 23 (Inferior) tiene raw=800 (HU=-200)
+            let raw_val = if fr == 0 { 2500u16 } else if fr == nf - 1 { 800u16 } else { 1500u16 };
+            for _ in 0..(rows as usize * cols as usize) {
+                px_words.push(raw_val);
+            }
+        }
+
+        let mut obj = InMemDicomObject::new_empty();
+        obj.put(DataElement::new(
+            tags::SOP_CLASS_UID,
+            VR::UI,
+            PrimitiveValue::from("1.2.840.10008.5.1.4.1.1.2.1"),
+        ));
+        obj.put(DataElement::new(
+            tags::SOP_INSTANCE_UID,
+            VR::UI,
+            PrimitiveValue::from("1.2.826.0.1.3680043.2.100.1"),
+        ));
+        obj.put(DataElement::new(
+            tags::SERIES_INSTANCE_UID,
+            VR::UI,
+            PrimitiveValue::from("1.2.826.0.1.3680043.2.100.2"),
+        ));
+        obj.put(DataElement::new(tags::MODALITY, VR::CS, PrimitiveValue::from("CT")));
+        obj.put(DataElement::new(tags::SAMPLES_PER_PIXEL, VR::US, PrimitiveValue::from(1u16)));
+        obj.put(DataElement::new(
+            tags::PHOTOMETRIC_INTERPRETATION,
+            VR::CS,
+            PrimitiveValue::from("MONOCHROME2"),
+        ));
+        obj.put(DataElement::new(
+            tags::NUMBER_OF_FRAMES,
+            VR::IS,
+            PrimitiveValue::from(nf.to_string()),
+        ));
+        obj.put(DataElement::new(tags::ROWS, VR::US, PrimitiveValue::from(rows)));
+        obj.put(DataElement::new(tags::COLUMNS, VR::US, PrimitiveValue::from(cols)));
+        obj.put(DataElement::new(tags::BITS_ALLOCATED, VR::US, PrimitiveValue::from(16u16)));
+        obj.put(DataElement::new(tags::BITS_STORED, VR::US, PrimitiveValue::from(12u16)));
+        obj.put(DataElement::new(tags::HIGH_BIT, VR::US, PrimitiveValue::from(11u16)));
+        obj.put(DataElement::new(tags::PIXEL_REPRESENTATION, VR::US, PrimitiveValue::from(0u16)));
+        obj.put(DataElement::new(
+            TAG_SHARED_FG,
+            VR::SQ,
+            DVal::Sequence(DataSetSequence::from(vec![shared_item])),
+        ));
+        obj.put(DataElement::new(
+            TAG_PER_FRAME_FG,
+            VR::SQ,
+            DVal::Sequence(DataSetSequence::from(pf_items)),
+        ));
+        let mut px_bytes = Vec::with_capacity(px_words.len() * 2);
+        for w in px_words {
+            px_bytes.extend_from_slice(&w.to_le_bytes());
+        }
+        let _ = PixelFragmentSequence::new_fragments(Vec::<Vec<u8>>::new());
+        obj.put(DataElement::new(
+            tags::PIXEL_DATA,
+            VR::OW,
+            PrimitiveValue::U8(px_bytes.into()),
+        ));
+
+        let file_obj = obj
+            .with_meta(
+                dicom_object::FileMetaTableBuilder::new()
+                    .transfer_syntax("1.2.840.10008.1.2.1")
+                    .media_storage_sop_class_uid("1.2.840.10008.5.1.4.1.1.2.1")
+                    .media_storage_sop_instance_uid("1.2.826.0.1.3680043.2.100.1"),
+            )
+            .unwrap();
+        file_obj.write_to_file(&dcm_path).unwrap();
+
+        let study = load_dicom_dir(tmp.path()).unwrap();
+        assert_eq!(study.meta.nx, 8);
+        assert_eq!(study.meta.ny, 8);
+        assert_eq!(study.meta.nz, 24);
+        assert!((study.meta.sp - 0.15).abs() < 1e-6);
+        assert!((study.meta.st - 0.15).abs() < 1e-6);
+        assert_eq!(study.meta.sin_escala, None);
+        assert!(
+            !study.meta.avisos.iter().any(|a| a.contains("escala") || a.contains("orientación")),
+            "No debe haber falsos avisos de escala u orientación: {:?}",
+            study.meta.avisos
+        );
+        // z=0 debe ser Inferior (Frame 23, HU=-200 -> ~22), z=23 debe ser Superior (Frame 0, HU=1500 -> ~146)
+        let z0 = study.vol[0];
+        let z_top = study.vol[(nf - 1) * 64];
+        assert!(
+            z_top > z0 + 80,
+            "El corte Superior debe quedar en z=nz-1 y el Inferior en z=0 (z0={z0}, z_top={z_top})"
+        );
+    }
+
+    #[test]
+    fn flip_volume_z_and_x() {
+        let mut v = vec![
+            1, 2, 3, 4, // z=0
+            5, 6, 7, 8, // z=1
+        ];
+        flip_volume(&mut v, 2, 2, 2, "z").unwrap();
+        assert_eq!(v, vec![5, 6, 7, 8, 1, 2, 3, 4]);
+        flip_volume(&mut v, 2, 2, 2, "x").unwrap();
+        assert_eq!(v, vec![6, 5, 8, 7, 2, 1, 4, 3]);
+    }
 }

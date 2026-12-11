@@ -341,8 +341,9 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
     <button id="sTema" type="button" style="font-size:12px;padding:5px 10px" title="Cambiar entre modo claro y oscuro">☀ Claro</button>
    </div>
    <p>Visor 3D de tomografías dentales: panorámica, cortes, medidas, implantes e informes.</p>
-   <button class="big pri" id="sDicom">Abrir nuevo escáner…<small>Elige una carpeta DICOM o un archivo .zip / .rar (también puedes arrastrarlo aquí)</small></button>
-   <button class="big" id="sVdc">Abrir caso guardado…<small>Continúa un estudio con tus medidas, implantes y apuntes (.o3d)</small></button>
+   <button class="big pri" id="sDicom">Abrir carpeta DICOM…<small>Carpeta descomprimida del centro radiológico (o arrástrala aquí)</small></button>
+   <button class="big" id="sDicomZip">Abrir archivo .ZIP, .RAR o .DCM…<small>Escáner comprimido o DICOM multiframe en un solo archivo</small></button>
+   <button class="big" id="sVdc">Abrir caso guardado (.o3d)…<small>Continúa un estudio con tus medidas, implantes y apuntes</small></button>
    <div id="recw" style="display:none"><h3>Recientes</h3><div id="rec"></div></div>
    <button class="big" id="sBack" style="display:none;margin-top:auto">Volver al caso abierto</button>
    <div id="smsg"></div>
@@ -404,6 +405,13 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
   <label>Brillo <input id="lvl" type="range" min="-300" max="2800" value="1000"></label>
   <label>Contraste <input id="wid" type="range" min="200" max="3500" value="3000"></label>
   <label>Grosor de la panorámica <select id="slab"><option value="3">3 mm</option><option value="6">6 mm</option><option value="10" selected>10 mm</option><option value="16">16 mm</option></select></label>
+  <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px">
+   <small style="display:block;color:var(--mut);font-size:11px;margin-bottom:6px">Orientación del escáner</small>
+   <div style="display:flex;gap:6px">
+    <button type="button" id="bFlipZ" style="flex:1;padding:6px 8px;font-size:11.5px" title="Invierte arriba y abajo si un escáner vino volteado">⇅ Arriba / abajo</button>
+    <button type="button" id="bFlipX" style="flex:1;padding:6px 8px;font-size:11.5px" title="Invierte derecha e izquierda en espejo">⇄ Der. / Izq.</button>
+   </div>
+  </div>
  </div>
  <div id="popPdf" class="pop pop-menu" hidden>
   <button id="pInfStd"><b>Informe estándar</b><small>El actual · 2 por fila · ⌘P</small></button>
@@ -1985,7 +1993,7 @@ async function informe(){
   ${imps?'<h2>Implantes planificados</h2><table>'+imps+'</table>'+(IMP.length>1?'<p class="sub">Paralelismo: '+parAng().map(([a,b,g])=>a+'–'+b+' '+g.toFixed(1)+'°').join(' · ')+'</p>':'')+'<p class="sub">Planificación virtual con imagen representativa. Las distancias y la densidad son estimaciones sobre la tomografía: verificar medidas y estructuras vecinas antes de intervenir.</p>':''}
   ${firma}`;
   const r=await api.informe(html,CASE.nombre||M.nombre);
-  if(r&&r.error)toast('No se pudo crear el PDF: '+r.error,5000);else if(typeof r==='string')toast('Informe PDF guardado en: '+r,7000);
+  if(r&&r.error)toast('No se pudo crear el PDF: '+r.error,5000);else if(r&&r.impresion)toast('Informe abierto en el navegador para imprimir o guardar como PDF (⌘P)',6000);else if(typeof r==='string')toast('Informe PDF guardado en: '+r,7000);
 }
 async function adjuntarRx(){
   if(!vol)return toast('Abre primero un caso o tomografía');
@@ -2058,7 +2066,7 @@ async function informeCompleto(){
   ${firma}`;
   $('toast').style.display='none';
   const r=await api.informe(html,CASE.nombre||M.nombre,'completo');
-  if(r&&r.error)toast('No se pudo crear el PDF: '+r.error,5000);else if(typeof r==='string')toast('Informe completo guardado en: '+r,7000);
+  if(r&&r.error)toast('No se pudo crear el PDF: '+r.error,5000);else if(r&&r.impresion)toast('Informe completo abierto en el navegador para guardar como PDF (⌘P)',6000);else if(typeof r==='string')toast('Informe completo guardado en: '+r,7000);
 }
 async function enviarNube(){
   if(!vol)return;toast('Preparando copia para la nube…',60000);
@@ -2359,7 +2367,39 @@ async function recientes(){
     box.append(h('button',{className:'rc',style:'justify-content:center;color:var(--ac);font-weight:600',textContent:recMas?'Mostrar solo los últimos 5':`Ver más (${l.length-5} anteriores en el historial)…`,on:{click:()=>{recMas=!recMas;recientes();}}}));
   }
 }
-$('sBack').onclick=()=>$('start').classList.add('off');$('sDicom').onclick=()=>abrirDicom();$('sVdc').onclick=()=>abrirVdc();$('bOpen').onclick=elegir;
+$('sBack').onclick=()=>$('start').classList.add('off');$('sDicom').onclick=()=>abrirDicom(null,'carpeta');if($('sDicomZip'))$('sDicomZip').onclick=()=>abrirDicom(null,'archivo');$('sVdc').onclick=()=>abrirVdc();$('bOpen').onclick=elegir;
+async function voltearVol(eje){
+  if(!vol)return toast('Abre primero un escáner');
+  const area=nx*ny;
+  if(eje==='z'){
+    const tmp=new Uint8Array(area);
+    for(let k=0,h=nz>>1;k<h;k++){
+      const a=k*area,b=(nz-1-k)*area;
+      tmp.set(vol.subarray(a,a+area));
+      vol.copyWithin(a,b,b+area);
+      vol.set(tmp,b);
+    }
+    Z=clamp(nz-1-Z,0,nz-1);
+    for(const im of IMP){im.z=nz-1-im.z;im.up=-(im.up||1);if(im.c)im.c.z=nz-1-im.c.z;}
+    if(NERV&&Array.isArray(NERV.p)){for(const p of NERV.p)if(Number.isFinite(p[2]))p[2]=nz-1-p[2];NERV.v=(NERV.v||0)+1;}
+  }else if(eje==='x'){
+    for(let row=0,tot=ny*nz;row<tot;row++){
+      const base=row*nx;
+      for(let i=0,h=nx>>1;i<h;i++){const t=vol[base+i];vol[base+i]=vol[base+nx-1-i];vol[base+nx-1-i]=t;}
+    }
+    X=clamp(nx-1-X,0,nx-1);
+    pts=pts.map(p=>[nx-1-p[0],p[1]]);
+    for(const im of IMP){im.x=nx-1-im.x;im.nx=-(im.nx||0);im.lado=-(im.lado||1);if(im.c)im.c.x=nx-1-im.c.x;}
+    if(NERV&&Array.isArray(NERV.p)){for(const p of NERV.p)if(Number.isFinite(p[0]))p[0]=nx-1-p[0];NERV.v=(NERV.v||0)+1;}
+  }
+  if(api.voltearVolumen){try{await api.voltearVolumen(eje);}catch{}}
+  volId++;V3B=null;
+  if(pts.length>1){buildCurve(true,zLo,zHi);if(curve){for(const im of IMP)if(im.ai!=null)im.ai=idxCurva(im.x,im.y);goAi(ai);}}
+  touch();panel();panelImp();render();v3PaneSoon(20);
+  toast(eje==='z'?'Orientación arriba/abajo invertida (guarda con ⌘S para conservarla)':'Orientación derecha/izquierda invertida (guarda con ⌘S para conservarla)',4200);
+}
+if($('bFlipZ'))$('bFlipZ').onclick=()=>voltearVol('z');
+if($('bFlipX'))$('bFlipX').onclick=()=>voltearVol('x');
 $('mSaveNow').onclick=()=>{if(window._cierraPopSave)_cierraPopSave();guardar(false);};
 $('mSaveAs').onclick=()=>{if(window._cierraPopSave)_cierraPopSave();guardar(true);};
 $('bAnon').onclick=()=>{if(window._cierraPopSave)_cierraPopSave();guardar(true,true);};
@@ -2367,15 +2407,30 @@ $('bDcm').onclick=()=>{if(window._cierraPopSave)_cierraPopSave();exportarDicom(f
 $('guiaOff').onclick=()=>{$('guiaBar').classList.remove('on');CLIN.sinGuia=true;try{Promise.resolve(api.cfgGuardar(CLIN)).catch(()=>{});}catch{}};
 api.onMenu(a=>{if(a==='ayuda')return abrirAyuda();if(a==='actualizar')return actualizar(true);if(a==='deshacer'||a==='rehacer'){const e=document.activeElement;if(e&&/INPUT|TEXTAREA/.test(e.tagName)){document.execCommand(a==='deshacer'?'undo':'redo');return;}return a==='deshacer'?deshacer():rehacer();}if(a==='dicom')abrirDicom();else if(a==='dicom-archivo')abrirDicom(null,'archivo');else if(a==='vdc')abrirVdc();else if(a==='guardar')guardar(false);else if(a==='guardar-como')guardar(true);else if(a==='guardar-anonimo')guardar(true,true);else if(a==='exportar-dicom')exportarDicom(false);else if(a==='enviar-nube')enviarNube();else if(a==='informe')informe();else if(a==='informe-completo')informeCompleto();});
 api.onAbrirVdc(p=>abrirVdc(p));
+if(api.onAbrirDicom)api.onAbrirDicom(p=>abrirDicom(p));
 if(api.onProgreso)api.onProgreso(p=>{if(p)mostrarCarga(true,p.tit,p.sub,p.pct);});
-// arrastrar y soltar carpeta DICOM, .zip, .rar, .dcm o caso .oim sobre la ventana
+// arrastrar y soltar carpeta DICOM, .zip, .rar, .dcm o caso .o3d/.oim sobre la ventana (Tauri v2 nativo + respaldo Web)
 {let dc=0;const dr=$('drop');
+  const abrirRutaSoltada=p=>{if(!p)return;if(/\.(o3d|oim|vdc)$/i.test(p))abrirVdc(p);else abrirDicom(p);};
+  if(api.onDrop){
+    api.onDrop({
+      enter:()=>dr.classList.add('on'),
+      leave:()=>dr.classList.remove('on'),
+      drop:paths=>{dr.classList.remove('on');if(paths&&paths.length)abrirRutaSoltada(paths[0]);}
+    });
+  }
   addEventListener('dragenter',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){dc++;dr.classList.add('on');}});
   addEventListener('dragleave',()=>{if(--dc<=0){dc=0;dr.classList.remove('on');}});
   addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
-  addEventListener('drop',e=>{e.preventDefault();dc=0;dr.classList.remove('on');const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;
-    const p=api.rutaDeArchivo?api.rutaDeArchivo(f):'';if(!p)return;
-    if(/\.(o3d|oim|vdc)$/i.test(p))abrirVdc(p);else abrirDicom(p);});}
+  addEventListener('drop',async e=>{e.preventDefault();dc=0;dr.classList.remove('on');
+    const files=e.dataTransfer&&e.dataTransfer.files?Array.from(e.dataTransfer.files):[];if(!files.length)return;
+    const p=api.rutaDeArchivo?api.rutaDeArchivo(files[0]):'';
+    if(p){abrirRutaSoltada(p);return;}
+    if(api.abrirArchivosSoltados){
+      if(!seguir())return;
+      mostrarCarga(true,'Procesando archivo…',files[0].name,null);
+      try{const r=await api.abrirArchivosSoltados(files,false);if(r&&r.error)return falla(r.error);if(r)cargarDatos(r);}finally{mostrarCarga(false);}
+    }});}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&e.detail>0)b.blur();}); // tras un clic con el mouse el botón suelta el foco: Espacio/Enter no lo vuelven a activar
 let tmpC={};
 function vistaImgs(){for(const[k,id]of[['logo','cLogoI'],['firma','cFirmaI']]){const i=$(id);i.src=tmpC[k]||'';i.style.display=tmpC[k]?'block':'none';}}

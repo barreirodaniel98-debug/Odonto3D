@@ -136,17 +136,29 @@
     inicial: async () => ({ dir: null, vdc: null }),
     cargaFallo: async () => true,
     sucio: () => {},
-    buscarActualizacion: async () => ({ actual: '1.2.0-web', nueva: false }),
+    buscarActualizacion: async () => ({ actual: '1.3.0-web', nueva: false }),
     abrirUrl: (u) => { if (/^https:\/\//.test(u)) window.open(u, '_blank', 'noopener'); },
     infoEquipo: async () => ({ cores: navigator.hardwareConcurrency || 4, ramGb: navigator.deviceMemory || 0 }),
     driveEstado: async () => ({ instalado: false, conectado: false }),
     driveConectar: async () => ({ error: 'En la versión web sube tus archivos directamente desde el navegador.' }),
     driveListar: async () => ({ items: [] }),
     driveAbrir: async () => ({ error: 'No disponible en modo web.' }),
-    driveSubir: async () => ({ error: 'Usa Guardar (.oim) o Exportar DICOM (.zip) en modo web.' }),
+    driveSubir: async () => ({ error: 'Usa Guardar (.o3d) o Exportar DICOM (.zip) en modo web.' }),
     rutaDeArchivo: () => '',
+    abrirArchivosSoltados: (files, sec) => uploadFiles(files, sec),
+    voltearVolumen: async (eje) => {
+      if (!curSessionId) return { ok: false };
+      const r = await fetch('/api/flip/' + encodeURIComponent(curSessionId), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eje }),
+      });
+      return r.json().catch(() => ({ ok: false }));
+    },
     onMenu: () => {},
     onAbrirVdc: () => {},
+    onAbrirDicom: () => {},
     onProgreso: () => {},
+    onDrop: null,
   };
 })();

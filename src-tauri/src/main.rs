@@ -4,8 +4,8 @@ mod drive;
 
 use base64::Engine;
 use scan3d_core::{
-    detect_input_kind, load_input_with_progress, read_oim_with_progress, write_dicom_zip,
-    write_oim, CachedCompressed, InputKind,
+    detect_input_kind, flip_volume, load_input_with_progress, read_oim_with_progress,
+    write_dicom_zip, write_oim, CachedCompressed, InputKind,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -38,6 +38,7 @@ struct AppState {
     next_vol_id: AtomicU64,
     sucio: AtomicBool,
     pendiente: Mutex<Option<String>>,
+    inicial_leido: AtomicBool,
 }
 
 impl Default for AppState {
@@ -49,6 +50,7 @@ impl Default for AppState {
             next_vol_id: AtomicU64::new(1),
             sucio: AtomicBool::new(false),
             pendiente: Mutex::new(None),
+            inicial_leido: AtomicBool::new(false),
         }
     }
 }
@@ -145,6 +147,20 @@ fn obtener_volumen(state: State<'_, AppState>, vol_id: u64) -> Result<Response, 
         .remove(&vol_id)
         .ok_or_else(|| "Volumen no disponible en memoria.".to_string())?;
     Ok(Response::new(bytes))
+}
+
+#[tauri::command]
+fn voltear_volumen(state: State<'_, AppState>, eje: String) -> Result<Value, String> {
+    let mut guard = state.cur.lock().unwrap();
+    let Some(cur) = guard.as_mut() else {
+        return Ok(json!({ "ok": false, "error": "No hay ningún caso abierto" }));
+    };
+    let nx = cur.meta.get("nx").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+    let ny = cur.meta.get("ny").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+    let nz = cur.meta.get("nz").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+    flip_volume(&mut cur.vol, nx, ny, nz, &eje)?;
+    cur.comp = None;
+    Ok(json!({ "ok": true }))
 }
 
 #[tauri::command]
@@ -568,6 +584,21 @@ async fn informe(
         "Informe "
     };
     let default_name = format!("{pref}{limpio}.pdf");
+    let Some(browser) = find_pdf_browser() else {
+        // Respaldo universal (ej. Mac solo con Safari): abre el informe listo para imprimir / guardar como PDF (⌘P)
+        let stem = default_name.trim_end_matches(".pdf");
+        let html_path = std::env::temp_dir().join(format!("{stem}.html"));
+        let printable = html.replace(
+            "style-src 'unsafe-inline'",
+            "style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+        ) + "<script>window.onload=function(){setTimeout(function(){window.print();},300);};</script>";
+        fs::write(&html_path, printable).map_err(|e| e.to_string())?;
+        let _ = app
+            .opener()
+            .open_path(html_path.to_string_lossy().to_string(), None::<&str>);
+        return Ok(json!({ "impresion": true }));
+    };
+
     let app_clone = app.clone();
     let docs = app.path().document_dir().ok();
     let picked = tauri::async_runtime::spawn_blocking(move || {
@@ -595,10 +626,6 @@ async fn informe(
 
     let dest_clone = dest.clone();
     let res = tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
-        let browser = find_pdf_browser().ok_or_else(|| {
-            "Para generar el PDF automáticamente instala Google Chrome o Microsoft Edge."
-                .to_string()
-        })?;
         let tmp_dir = tempfile::Builder::new()
             .prefix("scan3d-pdf-")
             .tempdir()
@@ -919,10 +946,24 @@ async fn imagenes(app: AppHandle) -> Result<Value, String> {
     Ok(Value::Array(out))
 }
 
+fn is_case_ext(p: &str) -> bool {
+    let lower = p.to_ascii_lowercase();
+    lower.ends_with(".o3d") || lower.ends_with(".oim") || lower.ends_with(".vdc")
+}
+
 #[tauri::command]
 fn inicial(state: State<'_, AppState>) -> Value {
-    let vdc = state.pendiente.lock().unwrap().take();
-    let dir = std::env::var("VISOR_DIR").ok();
+    state.inicial_leido.store(true, Ordering::Relaxed);
+    let pend = state.pendiente.lock().unwrap().take();
+    let mut vdc: Option<String> = None;
+    let mut dir = std::env::var("VISOR_DIR").ok();
+    if let Some(p) = pend {
+        if is_case_ext(&p) {
+            vdc = Some(p);
+        } else {
+            dir = Some(p);
+        }
+    }
     json!({ "dir": dir, "vdc": vdc })
 }
 
@@ -1174,15 +1215,15 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 }
 
 fn main() {
-    let initial_vdc = std::env::args()
+    let initial_path = std::env::args()
         .skip(1)
-        .find(|a| a.ends_with(".o3d") || a.ends_with(".oim") || a.ends_with(".vdc"));
+        .find(|a| !a.starts_with('-') && Path::new(a).exists());
     let state = AppState::default();
-    if let Some(p) = initial_vdc {
+    if let Some(p) = initial_path {
         *state.pendiente.lock().unwrap() = Some(p);
     }
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(state)
@@ -1207,6 +1248,7 @@ fn main() {
             abrir,
             abrir_vdc,
             obtener_volumen,
+            voltear_volumen,
             guardar,
             enviar_nube,
             exportar_dicom,
@@ -1230,6 +1272,31 @@ fn main() {
             drive_abrir,
             drive_subir
         ])
-        .run(tauri::generate_context!())
-        .expect("error running Scan 3D");
+        .build(tauri::generate_context!())
+        .expect("error building Scan 3D");
+
+    app.run(|app_handle, event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Opened { urls } = event {
+            for u in urls {
+                if let Ok(path) = u.to_file_path() {
+                    let p_str = path.to_string_lossy().to_string();
+                    let st = app_handle.state::<AppState>();
+                    if st.inicial_leido.load(Ordering::Relaxed) {
+                        let ev = if is_case_ext(&p_str) {
+                            "abrir-vdc"
+                        } else {
+                            "abrir-dicom"
+                        };
+                        let _ = app_handle.emit(ev, p_str);
+                    } else {
+                        *st.pendiente.lock().unwrap() = Some(p_str);
+                    }
+                    break;
+                }
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = (app_handle, event);
+    });
 }
