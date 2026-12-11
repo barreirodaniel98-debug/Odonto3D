@@ -4302,6 +4302,7 @@ version = "1.2.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "minisign-verify",
  "reqwest 0.12.28",
  "scan3d-core",
  "serde",

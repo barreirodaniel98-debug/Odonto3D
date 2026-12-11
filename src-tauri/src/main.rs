@@ -955,40 +955,218 @@ fn parse_semver(v: &str) -> (u32, u32, u32) {
     )
 }
 
-/// Busca una versión nueva. Primero usa el actualizador automático (que puede
-/// descargar e instalar solo, con firma verificada). Si no está disponible
-/// (por ejemplo, la versión publicada no trae `latest.json`), cae al aviso
-/// manual que abre la página de descarga.
+/// Busca una versión nueva y combina dos caminos, los dos con tu firma:
+/// - Parche (X.Y.Z sube solo el último número): si la versión trae
+///   `style-override.css` con su `.sig`, se verifica la firma con la clave
+///   pública del actualizador y se aplica sola, sin preguntar.
+/// - Versión importante (sube X o Y): la interfaz muestra las notas y pide
+///   permiso; con permiso se descarga e instala dentro de la app, con la firma
+///   verificada por el actualizador de Tauri (`auto: true`).
+/// Si la versión publicada no trae paquete firmado, queda el enlace directo al
+/// .dmg o .exe (`descargaUrl`) para instalar a mano.
 #[tauri::command]
 async fn buscar_actualizacion(app: AppHandle) -> Value {
     let actual = app.package_info().version.to_string();
-    match app.updater() {
-        Ok(updater) => match updater.check().await {
-            Ok(Some(upd)) => {
-                let notas = upd
-                    .body
-                    .clone()
-                    .unwrap_or_default()
-                    .chars()
-                    .take(600)
-                    .collect::<String>();
-                return json!({
-                    "actual": actual,
-                    "ultima": upd.version,
-                    "nueva": true,
-                    "auto": true,
-                    "url": format!("https://github.com/{REPO}/releases/latest"),
-                    "notas": notas
-                });
+    let clave = clave_publica_actualizador(&app);
+    let cached_css = estilo_guardado(&app, &actual, clave.as_deref());
+    let client = match reqwest::Client::builder()
+        .user_agent("Scan-3D")
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+    {
+        Ok(c) => c,
+        Err(_) => return json!({ "error": "Sin conexión", "actual": actual, "estiloCss": cached_css }),
+    };
+    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
+    let j = match client
+        .get(url)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+    {
+        Ok(r) if r.status().is_success() => match r.json::<Value>().await {
+            Ok(j) => j,
+            Err(_) => {
+                return json!({ "error": "No se pudo leer la respuesta", "actual": actual, "estiloCss": cached_css })
             }
-            Ok(None) => {
-                return json!({ "actual": actual, "ultima": actual, "nueva": false, "auto": true });
-            }
-            Err(e) => eprintln!("Actualizador automático no disponible: {e}"),
         },
-        Err(e) => eprintln!("Actualizador automático no configurado: {e}"),
+        Ok(r) if r.status().as_u16() == 404 => {
+            return json!({ "error": "Todavía no hay versiones publicadas", "actual": actual, "estiloCss": cached_css })
+        }
+        _ => return json!({ "error": "Sin conexión", "actual": actual, "estiloCss": cached_css }),
+    };
+
+    let ver = j
+        .get("tag_name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim_start_matches('v')
+        .to_string();
+    let html_url = j
+        .get("html_url")
+        .and_then(|v| v.as_str())
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("https://github.com/{REPO}/releases/latest"));
+    let notas = j
+        .get("body")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .chars()
+        .take(1500)
+        .collect::<String>();
+    let v_new = parse_semver(&ver);
+    let v_cur = parse_semver(&actual);
+    let nueva = !ver.is_empty() && v_new > v_cur;
+    let importante = nueva && (v_new.0 > v_cur.0 || v_new.1 > v_cur.1);
+    let solo_estilo = nueva && !importante;
+
+    // Instalador directo según sistema y parche de estilo con su firma.
+    let mut descarga_url = html_url.clone();
+    let mut css_url: Option<String> = None;
+    let mut sig_url: Option<String> = None;
+    if let Some(assets) = j.get("assets").and_then(|a| a.as_array()) {
+        let want_ext = if cfg!(target_os = "macos") { ".dmg" } else { "-setup.exe" };
+        for a in assets {
+            let name = a
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            let dl = a
+                .get("browser_download_url")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            if dl.is_empty() || !dl.starts_with("https://github.com/") {
+                continue;
+            }
+            if name == "style-override.css" {
+                css_url = Some(dl.to_string());
+            } else if name == "style-override.css.sig" {
+                sig_url = Some(dl.to_string());
+            } else if name.ends_with(want_ext) {
+                descarga_url = dl.to_string();
+            }
+        }
     }
-    buscar_actualizacion_manual(actual).await
+
+    // Parche: solo se aplica si la firma coincide con tu clave pública.
+    let mut estilo_css = cached_css;
+    let mut estilo_auto = false;
+    if solo_estilo {
+        if let (Some(clave), Some(css_url), Some(sig_url)) = (clave.as_deref(), css_url, sig_url) {
+            if let (Some(css), Some(sig)) = (
+                bajar_texto(&client, &css_url, 131_072).await,
+                bajar_texto(&client, &sig_url, 4_096).await,
+            ) {
+                if firma_valida(css.as_bytes(), &sig, clave) {
+                    guardar_estilo(&app, &ver, &css, &sig);
+                    estilo_css = Some(css);
+                    estilo_auto = true;
+                } else {
+                    eprintln!("Parche de estilo {ver} rechazado: la firma no coincide");
+                }
+            }
+        }
+    }
+
+    // ¿Se puede instalar dentro de la app? Solo si la versión trae el paquete
+    // firmado del actualizador (latest.json) para esta misma versión.
+    let mut auto = false;
+    if nueva {
+        if let Ok(u) = app.updater() {
+            if let Ok(Some(upd)) = u.check().await {
+                auto = parse_semver(&upd.version) == v_new;
+            }
+        }
+    }
+
+    json!({
+        "actual": actual,
+        "ultima": ver,
+        "nueva": nueva,
+        "importante": importante,
+        "soloEstilo": solo_estilo,
+        "estiloAuto": estilo_auto,
+        "estiloCss": estilo_css,
+        "auto": auto,
+        "url": html_url,
+        "descargaUrl": descarga_url,
+        "notas": notas
+    })
+}
+
+/// Clave pública del actualizador (`plugins.updater.pubkey` en tauri.conf.json).
+/// Mientras siga el texto de ejemplo no hay clave y no se aplica ningún parche.
+fn clave_publica_actualizador(app: &AppHandle) -> Option<String> {
+    let k = app
+        .config()
+        .plugins
+        .0
+        .get("updater")?
+        .get("pubkey")?
+        .as_str()?
+        .trim()
+        .to_string();
+    if k.is_empty() || k.starts_with("PEGAR_AQUI") {
+        None
+    } else {
+        Some(k)
+    }
+}
+
+/// Verifica una firma hecha con `npx tauri signer sign` (mismo formato que el
+/// actualizador de Tauri: clave y firma minisign en base64).
+fn firma_valida(datos: &[u8], firma_b64: &str, clave_b64: &str) -> bool {
+    let b64 = base64::engine::general_purpose::STANDARD;
+    let texto = |s: &str| {
+        b64.decode(s.trim())
+            .ok()
+            .and_then(|b| String::from_utf8(b).ok())
+    };
+    let (Some(clave), Some(firma)) = (texto(clave_b64), texto(firma_b64)) else {
+        return false;
+    };
+    let (Ok(clave), Ok(firma)) = (
+        minisign_verify::PublicKey::decode(&clave),
+        minisign_verify::Signature::decode(&firma),
+    ) else {
+        return false;
+    };
+    clave.verify(datos, &firma, true).is_ok()
+}
+
+async fn bajar_texto(client: &reqwest::Client, url: &str, max: usize) -> Option<String> {
+    let r = client.get(url).send().await.ok()?;
+    if !r.status().is_success() {
+        return None;
+    }
+    let b = r.bytes().await.ok()?;
+    if b.len() > max {
+        return None;
+    }
+    String::from_utf8(b.to_vec()).ok()
+}
+
+fn guardar_estilo(app: &AppHandle, ver: &str, css: &str, sig: &str) {
+    let dir = data_dir(app);
+    let _ = fs::write(dir.join("style-override.css"), css);
+    let _ = fs::write(dir.join("style-override.css.sig"), sig);
+    let _ = fs::write(dir.join("style-override.version"), ver);
+}
+
+/// Parche ya descargado: se vuelve a verificar la firma y solo se usa para la
+/// misma versión X.Y instalada (al pasar a otra X.Y la app trae sus estilos).
+fn estilo_guardado(app: &AppHandle, actual: &str, clave: Option<&str>) -> Option<String> {
+    let clave = clave?;
+    let dir = data_dir(app);
+    let ver = fs::read_to_string(dir.join("style-override.version")).ok()?;
+    let (v, a) = (parse_semver(&ver), parse_semver(actual));
+    if (v.0, v.1) != (a.0, a.1) || v < a {
+        return None;
+    }
+    let css = fs::read_to_string(dir.join("style-override.css")).ok()?;
+    let sig = fs::read_to_string(dir.join("style-override.css.sig")).ok()?;
+    (!css.trim().is_empty() && firma_valida(css.as_bytes(), &sig, clave)).then_some(css)
 }
 
 /// Descarga e instala la versión nueva (la firma se verifica antes de instalar).
@@ -1026,61 +1204,6 @@ async fn instalar_actualizacion(app: AppHandle) -> Value {
 #[tauri::command]
 fn reiniciar(app: AppHandle) {
     app.restart();
-}
-
-async fn buscar_actualizacion_manual(actual: String) -> Value {
-    let client = match reqwest::Client::builder()
-        .user_agent("Scan-3D")
-        .build()
-    {
-        Ok(c) => c,
-        Err(_) => return json!({ "error": "Sin conexión", "actual": actual }),
-    };
-    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
-    match client
-        .get(url)
-        .header("Accept", "application/vnd.github+json")
-        .timeout(std::time::Duration::from_secs(10))
-        .send()
-        .await
-    {
-        Ok(r) if r.status().is_success() => {
-            if let Ok(j) = r.json::<Value>().await {
-                let ver = j
-                    .get("tag_name")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .trim_start_matches('v')
-                    .to_string();
-                let html_url = j
-                    .get("html_url")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                let notas = j
-                    .get("body")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .chars()
-                    .take(600)
-                    .collect::<String>();
-                json!({
-                    "actual": actual,
-                    "ultima": ver,
-                    "auto": false,
-                    "nueva": !ver.is_empty() && parse_semver(&ver) > parse_semver(&actual),
-                    "url": html_url,
-                    "notas": notas
-                })
-            } else {
-                json!({ "error": "No se pudo leer la respuesta", "actual": actual })
-            }
-        }
-        Ok(r) if r.status().as_u16() == 404 => {
-            json!({ "error": "Todavía no hay versiones publicadas", "actual": actual })
-        }
-        _ => json!({ "error": "Sin conexión", "actual": actual }),
-    }
 }
 
 #[tauri::command]
@@ -1268,4 +1391,26 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("error running Scan 3D");
+}
+
+#[cfg(test)]
+mod pruebas_firma {
+    use super::firma_valida;
+
+    // Clave y firma de prueba hechas con `npx tauri signer` (la privada no se guarda).
+    const CLAVE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM2QzZGMUQ0NjRBODdCRUEKUldUcWU2aGsxUEhHeG1KczRKMm1EVm93emhhNHdKT3lha1pMU2VvWlhEVFVueEhwUVFwUWdQT24K";
+    const FIRMA: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUcWU2aGsxUEhHeHV6WjhEckFEWVBUU1QxWlBSSkRLVDVaZ0o0VHRFQXFGUFp4RkhoeXNSdm4zZGNla296OXVSdVVUUDY3Y25NWkdBVTVhL1M0ZVd0SUhnQW9vQ0ZKamd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDE5MjU1CWZpbGU6c3R5bGUtb3ZlcnJpZGUuY3NzClY0ZlMydStJdW5hTHZoMnBka1dXMzl4blordmVhdmZoSnlHY0gzakk4SnYrT3BUcWJ0bVBDSk9OaTl1QTliWm44ODhDTUR0Yjg3L1lNaExZRklqZEFBPT0K";
+    const CSS: &str = "body{--ac:#38bdf8}\n";
+
+    #[test]
+    fn acepta_parche_firmado() {
+        assert!(firma_valida(CSS.as_bytes(), FIRMA, CLAVE));
+    }
+
+    #[test]
+    fn rechaza_parche_modificado_o_sin_firma() {
+        assert!(!firma_valida(b"body{--ac:red}\n", FIRMA, CLAVE));
+        assert!(!firma_valida(CSS.as_bytes(), "", CLAVE));
+        assert!(!firma_valida(CSS.as_bytes(), FIRMA, "PEGAR_AQUI_LA_CLAVE_PUBLICA_DEL_ACTUALIZADOR"));
+    }
 }

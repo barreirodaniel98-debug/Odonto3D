@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odonto3D — Visor Dental CBCT Gratis para Mac y Windows</title>
+<meta name="description" content="Descarga gratis Odonto3D (Scan 3D): visor ultrarrápido de tomografías dentales CBCT en Rust para Mac y Windows. Planificación de implantes 3D, cortes sincronizados e informes PDF.">
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+:root{--bg:#0b0f17;--panel:#121824;--card:#171f2e;--line:rgba(255,255,255,.09);--tx:#f1f5f9;--mut:#94a3b8;--ac:#38bdf8;--ac2:#0284c7;--ok:#34d399}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,sans-serif;background:radial-gradient(1100px 600px at 50% -10%,rgba(56,189,248,.16),transparent 60%),var(--bg);color:var(--tx);line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 20px 64px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 28px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:18px;letter-spacing:-.02em}
+.brand img{width:38px;height:38px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.nav-links{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--mut)}
+.nav-links a{padding:7px 12px;border-radius:9px;border:1px solid transparent;transition:.15s}
+.nav-links a:hover{color:var(--tx);background:rgba(255,255,255,.05);border-color:var(--line)}
+.hero{text-align:center;padding:24px 0 36px}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);color:var(--ac);font-size:12.5px;font-weight:600;margin-bottom:18px}
+h1{margin:0 auto 14px;max-width:760px;font-size:clamp(30px,5vw,48px);line-height:1.1;letter-spacing:-.03em}
+.lead{margin:0 auto 28px;max-width:650px;font-size:clamp(15.5px,2.2vw,18px);color:var(--mut)}
+.dl-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 24px;border-radius:13px;font-size:15.5px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--tx);transition:transform .12s,border-color .15s,background .15s;min-width:240px}
+.btn:hover{transform:translateY(-1px);border-color:var(--ac)}
+.btn.pri{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#04111d;border:none;box-shadow:0 12px 30px rgba(56,189,248,.25)}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn small{display:block;font-size:11.5px;font-weight:500;opacity:.82}
+.meta-dl{font-size:12.5px;color:var(--mut)}
+.preview{margin:34px auto 0;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.55);background:#000}
+.preview img{display:block;width:100%;height:auto}
+.sec{margin-top:56px}
+.sec h2{margin:0 0 8px;font-size:24px;letter-spacing:-.02em}
+.sec .sub{margin:0 0 22px;color:var(--mut);font-size:14.5px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card b{display:block;font-size:15.5px;margin-bottom:6px}
+.card p{margin:0;font-size:13.5px;color:var(--mut)}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.steps ol{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:14px}
+.steps li{margin:6px 0}
+.steps li strong{color:var(--tx)}
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;font-size:13.5px;color:var(--mut);white-space:pre-wrap}
+.suite{margin-top:48px;background:linear-gradient(135deg,rgba(56,189,248,.11),rgba(15,23,42,.9));border:1px solid rgba(56,189,248,.25);border-radius:16px;padding:22px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.suite h3{margin:0 0 4px;font-size:18px}
+.suite p{margin:0;color:var(--mut);font-size:14px;max-width:560px}
+footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--mut)}
+@media(max-width:780px){.grid,.steps{grid-template-columns:1fr}.btn{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="brand"><img src="icon.png" alt="Odonto3D"><span>Odonto3D</span></div>
+    <div class="nav-links">
+      <a href="#instalar">Cómo instalar</a>
+      <a href="https://barreirodaniel98-debug.github.io/OdontoRX/">OdontoRX (Periapicales)</a>
+      <a href="https://github.com/barreirodaniel98-debug/Odonto3D" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="badge" id="verBadge">Versión estable · Gratis y de código abierto</div>
+    <h1>Visor dental CBCT 3D ultrarrápido para Mac y Windows</h1>
+    <p class="lead">Abre tomografías DICOM, archivos .zip, .rar y casos .o3d en menos de un segundo. Planifica implantes en 3D real, mide hueso, marca el nervio dentario y genera informes PDF sin pagar licencias.</p>
+    <div class="dl-row">
+      <a id="dlMac" class="btn pri" href="https://github.com/barreirodaniel98-debug/Odonto3D/releases/latest">
+        <span>Descargar para Mac<small>macOS (.dmg) · Arrastrar a Aplicaciones</small></span>
+      </a>
+      <a id="dlWin" class="btn" href="https://github.com/barreirodaniel98-debug/Odonto3D/releases/latest">
+        <span>Descargar para Windows<small>Windows 10 / 11 (.exe) · Instalador directo</small></span>
+      </a>
+    </div>
+    <div class="meta-dl" id="metaDl">100% gratuito · Sin cuentas ni suscripciones · Tus datos nunca salen de tu computador</div>
+    <div class="preview"><img src="preview.png" alt="Vista del visor Odonto3D con implante 3D y cortes sincronizados"></div>
+  </section>
+
+  <section class="sec">
+    <h2>Diseñado para odontólogos, no para informáticos</h2>
+    <p class="sub">Escrito en Rust nativo para abrir estudios grandes sin trabar tu computadora.</p>
+    <div class="grid">
+      <div class="card"><b>Abre CBCT al instante</b><p>Compatible con carpetas DICOM, .zip, .rar y casos guardados .o3d. Filtra archivos basura de visores antiguos y muestra progreso en vivo.</p></div>
+      <div class="card"><b>Implantes 3D reales</b><p>Render 3D con profundidad real sobre el hueso (Hueso, Rayos X, Translúcido y Brillo máximo), nervio dentario y medidas corticales.</p></div>
+      <div class="card"><b>Vistas a tu medida</b><p>Axial, Panorámica, Transversal, Coronal, Sagital y 3D. Cambia ventanas de lugar con 2 clics, amplía al máximo y guarda tus perfiles.</p></div>
+      <div class="card"><b>Regla de precisión</b><p>Mira de precisión con clic-arrastrar o clic-clic para medir distancias en mm, ángulos, áreas y señalar hallazgos con notas.</p></div>
+      <div class="card"><b>Informes PDF A4 listos</b><p>Genera informes estándar o completos con el logo y firma de tu clínica, capturas de cortes y toma frontal 3D.</p></div>
+      <div class="card"><b>Actualizaciones inteligentes</b><p>Detecta mejoras de estilo automáticamente y te avisa con la lista de novedades cuando hay una versión importante.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="instalar">
+    <h2>Instalación en 30 segundos</h2>
+    <p class="sub">No necesitas instalar programas adicionales ni usar consola.</p>
+    <div class="steps">
+      <div class="card">
+        <b>En Mac (macOS)</b>
+        <ol>
+          <li>Descarga el archivo <strong>.dmg</strong> desde el botón de arriba.</li>
+          <li>Ábrelo y arrastra <strong>Scan 3D</strong> a tu carpeta <strong>Aplicaciones</strong>.</li>
+          <li>La primera vez, si macOS avisa que es de un desarrollador independiente: haz <strong>clic derecho → Abrir → Abrir</strong>.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <b>En Windows (10 / 11)</b>
+        <ol>
+          <li>Descarga el instalador <strong>-setup.exe</strong> desde el botón de arriba.</li>
+          <li>Haz doble clic y pulsa <strong>Siguiente → Instalar</strong>.</li>
+          <li>Si Windows SmartScreen muestra un aviso la primera vez, pulsa <strong>Más información → Ejecutar de todas formas</strong>.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="novedadesWrap" style="display:none">
+    <h2>Qué incluye la última versión</h2>
+    <div class="notes" id="novedades"></div>
+  </section>
+
+  <section class="suite">
+    <div>
+      <h3>¿También tomas radiografías periapicales?</h3>
+      <p>Conoce <strong>OdontoRX</strong>, nuestro visor gratuito para Mac y Windows con soporte directo para sensores USB iRay Pluto, filtros de 16 bits e informes PDF.</p>
+    </div>
+    <a class="btn" style="min-width:210px" href="https://barreirodaniel98-debug.github.io/OdontoRX/">Ir a OdontoRX →</a>
+  </section>
+
+  <footer>
+    <span>Odonto3D · Licencia MIT · Uso gratuito para clínicas y odontólogos</span>
+    <span><a href="https://github.com/barreirodaniel98-debug/Odonto3D/releases">Todas las versiones</a> · <a href="https://github.com/barreirodaniel98-debug/Odonto3D">Código fuente</a></span>
+  </footer>
+</div>
+<script>
+(function(){
+  const isWin=/Windows/i.test(navigator.userAgent);
+  if(isWin){document.getElementById('dlWin').classList.add('pri');document.getElementById('dlMac').classList.remove('pri');}
+  fetch('https://api.github.com/repos/barreirodaniel98-debug/Odonto3D/releases/latest')
+    .then(r=>r.ok?r.json():null)
+    .then(j=>{
+      if(!j||!j.tag_name)return;
+      document.getElementById('verBadge').textContent='Última versión '+j.tag_name+' · Gratis para Mac y Windows';
+      for(const a of (j.assets||[])){
+        const n=(a.name||'').toLowerCase();
+        if(n.endsWith('.dmg'))document.getElementById('dlMac').href=a.browser_download_url;
+        if(n.endsWith('.exe'))document.getElementById('dlWin').href=a.browser_download_url;
+      }
+      if(j.body&&j.body.trim()){
+        document.getElementById('novedades').textContent=j.body.replace(/^#+\s*/gm,'').trim();
+        document.getElementById('novedadesWrap').style.display='';
+      }
+    }).catch(()=>{});
+})();
+</script>
+</body>
+</html>

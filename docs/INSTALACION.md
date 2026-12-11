@@ -177,6 +177,10 @@ computador (no en el servidor ni en un chat):
    actualizador deben instalar esta una vez a mano; desde ahí, se actualiza sola.
 5. Tras publicar, abre `releases/latest/download/latest.json` del repositorio y
    comprueba que tenga `darwin-aarch64`, `darwin-x86_64` y `windows-x86_64`.
+6. Con la clave configurada, cada versión también sube `style-override.css` y
+   `style-override.css.sig`. En las versiones de parche (por ejemplo 1.2.0 → 1.2.1)
+   las apps aplican ese estilo solas, sin preguntar, después de verificar la firma.
+   Las versiones importantes (1.2 → 1.3) muestran las novedades y piden permiso.
 
 Requisito: el repositorio debe ser **público** para que las apps puedan leer las
 versiones sin iniciar sesión.

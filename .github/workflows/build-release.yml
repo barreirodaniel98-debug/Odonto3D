@@ -90,7 +90,7 @@ jobs:
           args: ${{ matrix.args }} ${{ steps.upd.outputs.args }}
           tagName: ${{ github.ref_name }}
           releaseName: 'Scan 3D ${{ github.ref_name }}'
-          releaseBody: 'Instaladores de Scan 3D. Mac: archivo .dmg (universal). Windows: archivo -setup.exe. Las apps ya instaladas se actualizan solas al publicar esta versión.'
+          releaseBody: 'Instaladores de Scan 3D. Mac: archivo .dmg (universal). Windows: archivo -setup.exe.'
           releaseDraft: false
           prerelease: false
 
@@ -108,3 +108,38 @@ jobs:
           path: |
             target/universal-apple-darwin/release/bundle/dmg/*.dmg
             target/release/bundle/nsis/*-setup.exe
+
+  # Después de armar los instaladores: notas de la versión (lo que ve la app en
+  # "Qué cambia") y el parche de estilo firmado que las apps aplican solas en
+  # versiones X.Y.Z. Sin la clave del actualizador no se sube ningún parche.
+  extras:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Release notes
+        run: |
+          notas=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" --jq .body)
+          printf '%s\n\nMac: archivo .dmg (universal). Windows: archivo -setup.exe.\n' "$notas" > notas.md
+          gh release edit "$GITHUB_REF_NAME" --notes-file notas.md
+
+      - name: Setup Node
+        if: env.TAURI_SIGNING_PRIVATE_KEY != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Sign and upload style patch
+        if: env.TAURI_SIGNING_PRIVATE_KEY != ''
+        run: |
+          npm ci
+          npx tauri signer sign ui/style-override.css
+          gh release upload "$GITHUB_REF_NAME" ui/style-override.css ui/style-override.css.sig --clobber
