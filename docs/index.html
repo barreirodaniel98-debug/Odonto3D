@@ -70,7 +70,7 @@ footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);display
       <a href="#formatos">Qué archivos abre</a>
       <a href="#como-usar">Cómo usarlo</a>
       <a href="#instalar">Instalar</a>
-      <a href="https://barreirodaniel98-debug.github.io/OdontoRX/">OdontoRX</a>
+      <a href="https://icris98.github.io/OdontoRX/">OdontoRX</a>
     </div>
   </nav>
 
@@ -79,10 +79,10 @@ footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);display
     <h1>Abre tus tomografías dentales en segundos, sin complicarte</h1>
     <p class="lead">Odonto3D es un visor CBCT liviano pensado para la consulta diaria. Ábrelo en Mac o Windows, revisa los cortes, mide hueso, planifica implantes en 3D y genera el informe PDF para tu paciente.</p>
     <div class="dl-row">
-      <a id="dlMac" class="btn pri" href="https://github.com/barreirodaniel98-debug/Odonto3D/releases/latest">
+      <a id="dlMac" class="btn pri" href="https://github.com/icris98/Odonto3D/releases/latest">
         <span>Descargar para Mac<small>Archivo .dmg · Arrastrar a Aplicaciones</small></span>
       </a>
-      <a id="dlWin" class="btn" href="https://github.com/barreirodaniel98-debug/Odonto3D/releases/latest">
+      <a id="dlWin" class="btn" href="https://github.com/icris98/Odonto3D/releases/latest">
         <span>Descargar para Windows<small>Instalador .exe · Windows 10 y 11</small></span>
       </a>
     </div>
@@ -165,19 +165,19 @@ footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);display
       <h3>¿También trabajas con radiografías periapicales?</h3>
       <p>Prueba <strong>OdontoRX</strong>, nuestro visor gratuito para Mac y Windows compatible con sensores USB iRay Pluto, filtros clínicos de 16 bits e informes PDF.</p>
     </div>
-    <a class="btn" style="min-width:200px;justify-content:center" href="https://barreirodaniel98-debug.github.io/OdontoRX/">Ver OdontoRX →</a>
+    <a class="btn" style="min-width:200px;justify-content:center" href="https://icris98.github.io/OdontoRX/">Ver OdontoRX →</a>
   </section>
 
   <footer>
     <span>Odonto3D · Software libre (MIT) para odontólogos</span>
-    <span><a href="https://github.com/barreirodaniel98-debug/Odonto3D/releases">Versiones</a> · <a href="https://github.com/barreirodaniel98-debug/Odonto3D">Código fuente</a></span>
+    <span><a href="https://github.com/icris98/Odonto3D/releases">Versiones</a> · <a href="https://github.com/icris98/Odonto3D">Código fuente</a></span>
   </footer>
 </div>
 <script>
 (function(){
   const isWin=/Windows/i.test(navigator.userAgent);
   if(isWin){document.getElementById('dlWin').classList.add('pri');document.getElementById('dlMac').classList.remove('pri');}
-  fetch('https://api.github.com/repos/barreirodaniel98-debug/Odonto3D/releases/latest')
+  fetch('https://api.github.com/repos/icris98/Odonto3D/releases/latest')
     .then(r=>r.ok?r.json():null)
     .then(j=>{
       if(!j||!j.tag_name)return;

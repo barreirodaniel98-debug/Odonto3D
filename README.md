@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://barreirodaniel98-debug.github.io/Odonto3D/"><strong>🌐 Página oficial de descarga (Mac y Windows)</strong></a> ·
-  <a href="https://github.com/barreirodaniel98-debug/Odonto3D/releases/latest"><strong>⬇️ Descargar última versión</strong></a> ·
-  <a href="https://barreirodaniel98-debug.github.io/OdontoRX/"><strong>🦷 Ver OdontoRX (Periapicales)</strong></a>
+  <a href="https://icris98.github.io/Odonto3D/"><strong>🌐 Página oficial de descarga (Mac y Windows)</strong></a> ·
+  <a href="https://github.com/icris98/Odonto3D/releases/latest"><strong>⬇️ Descargar última versión</strong></a> ·
+  <a href="https://icris98.github.io/OdontoRX/"><strong>🦷 Ver OdontoRX (Periapicales)</strong></a>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 ## Descarga rápida (sin saber programar)
 
-👉 **[Entra aquí para descargar Odonto3D en 1 clic](https://barreirodaniel98-debug.github.io/Odonto3D/)** (detecta automáticamente si usas Mac o Windows).
+👉 **[Entra aquí para descargar Odonto3D en 1 clic](https://icris98.github.io/Odonto3D/)** (detecta automáticamente si usas Mac o Windows).
 
 - **En Mac (macOS):** descarga el archivo `.dmg`, ábrelo y arrastra **Scan 3D** a **Aplicaciones**. *(Primera vez: clic derecho → Abrir → Abrir).*
 - **En Windows (10 / 11):** descarga `-setup.exe`, haz doble clic y sigue *Siguiente → Instalar*. *(Si SmartScreen avisa: Más información → Ejecutar de todas formas).*

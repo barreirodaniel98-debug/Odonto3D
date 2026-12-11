@@ -21,7 +21,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
-const REPO: &str = "barreirodaniel98-debug/Odonto3D";
+const REPO: &str = "icris98/Odonto3D";
 
 #[derive(Clone)]
 struct OpenCase {
