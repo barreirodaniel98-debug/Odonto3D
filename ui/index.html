@@ -421,6 +421,7 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
   <label>Estilo 3D <select id="v3est"><option value="hueso">Hueso (sólido)</option><option value="rx">Rayos X (RX)</option><option value="trans">Translúcido (Hueso + Dientes)</option><option value="mip">MIP (Máxima intensidad)</option></select></label>
   <label>Densidad / Umbral <input type="range" id="v3t" min="-200" max="2200" step="25" value="400" style="width:120px"></label>
   <label id="v3opWrap" style="display:none">Opacidad hueso <input type="range" id="v3op" min="10" max="100" step="5" value="55" style="width:95px"></label>
+  <label>Calidad 3D <select id="v3cal"><option value="auto">Auto</option><option value="alto">Alto</option><option value="medio">Medio</option><option value="bajo">Bajo</option></select></label>
   <label>Mostrar <select id="v3m"><option value="t">Todo</option><option value="c">Dientes en color</option><option value="d">Solo dientes</option><option value="s">Hueso sin dientes</option></select></label>
   <label>Densidad de dientes <input type="range" id="v3d" min="800" max="2600" step="50" value="1300" style="width:110px"></label>
   <label>Cortar abajo <input type="range" id="v3a" min="0" max="95" value="0" style="width:100px"></label>
@@ -1137,16 +1138,43 @@ function dibImp3D(g,i,pr,k){
     g.restore();
   }
 }
+const V3_PERFILES={
+  bajo:{nom:'Bajo',dragWp:140,paneWp:280,fullWp:380,capWp:640,stpDrag:2.6,stpFull:1.7,dSoon:240,dPane:900},
+  medio:{nom:'Medio',dragWp:180,paneWp:360,fullWp:480,capWp:800,stpDrag:2.2,stpFull:1.35,dSoon:180,dPane:650},
+  alto:{nom:'Alto',dragWp:240,paneWp:440,fullWp:600,capWp:960,stpDrag:1.8,stpFull:1.15,dSoon:140,dPane:500}
+};
+let V3_MODO_CAL='auto',V3_NIVEL='medio',V3_SLOW=0,HW_INFO={cores:navigator.hardwareConcurrency||4,ramGb:navigator.deviceMemory||0};
+const v3Perf=()=>V3_PERFILES[V3_NIVEL]||V3_PERFILES.medio;
+function detectarPerfilEquipo(hw){
+  const c=(hw&&hw.cores)||navigator.hardwareConcurrency||4;
+  const r=(hw&&hw.ramGb)||navigator.deviceMemory||0;
+  if(c<=4||(r>0&&r<=8))return 'bajo';
+  if(c>=10&&(r===0||r>=16))return 'alto';
+  return 'medio';
+}
+function aplicarCalidad3D(modo,guardarCfg){
+  V3_MODO_CAL=['auto','alto','medio','bajo'].includes(modo)?modo:'auto';
+  V3_NIVEL=V3_MODO_CAL==='auto'?detectarPerfilEquipo(HW_INFO):V3_MODO_CAL;
+  V3_SLOW=0;
+  const sel=$('v3cal');
+  if(sel){
+    sel.value=V3_MODO_CAL;
+    const oAuto=sel.querySelector('option[value="auto"]');
+    if(oAuto)oAuto.textContent='Auto ('+v3Perf().nom+')';
+  }
+  if(guardarCfg){CLIN.calidad3d=V3_MODO_CAL;try{Promise.resolve(api.cfgGuardar(CLIN)).catch(()=>{});}catch{}}
+}
 function v3Render(Wp){
-  if(!vol)return;const cv=$('c3');
+  if(!vol)return;const tIni=performance.now();const cv=$('c3');
   if(cv.width!==Wp||cv.height!==Wp){cv.width=Wp;cv.height=Wp;cv._im=null;}
   const g=cv.getContext('2d');if(!cv._im)cv._im=g.createImageData(Wp,Wp);
   const img=cv._im,dt=img.data;dt.fill(0);
   const {bx,by,max:bMax}=v3Bloques();
   const{f,r,u}=v3Base(),thr=clamp(Math.round((+$('v3t').value+500)/3500*255),1,254),z0=Math.round(nz*(+$('v3a').value)/100),z1=Math.round(nz*(+$('v3b').value)/100)-1;
   const modo=$('v3m').value,est=$('v3est')?$('v3est').value:'hueso',opVal=($('v3op')?+$('v3op').value:55)/100;
+  const pf=v3Perf();
   const Cx=nx/2,Cy=ny/2,Cz=nz/2,E=0.5*Math.max(nx,ny,nz)*1.05/V3.zoom,Rd=Math.hypot(nx,ny,nz)/2;
-  const Lg=norm3([-f[0]+r[0]*0.35+u[0]*0.5,-f[1]+r[1]*0.35+u[1]*0.5,-f[2]+r[2]*0.35+u[2]*0.5]),stp=Wp<300?2:1.2;
+  const Lg=norm3([-f[0]+r[0]*0.35+u[0]*0.5,-f[1]+r[1]*0.35+u[1]*0.5,-f[2]+r[2]*0.35+u[2]*0.5]),stp=Wp<=pf.dragWp+20?pf.stpDrag:pf.stpFull;
   const fx=f[0],fy=f[1],fz=f[2],ifx=Math.abs(fx)>1e-6?1/fx:0,ify=Math.abs(fy)>1e-6?1/fy:0,ifz=Math.abs(fz)>1e-6?1/fz:0,invStp=1/stp;
   const nx1=nx-1,ny1=ny-1,nz1=nz-1,area=nx*ny;
   const invRange=1/Math.max(1,255-thr),toothThr=Math.min(245,thr+48);
@@ -1253,9 +1281,20 @@ function v3Render(Wp){
   g.lineCap='round';
   const S=nerS();if(S.length>1){g.strokeStyle=NC.lin;g.lineWidth=Math.max(2,mm(NERV.d)*k);g.globalAlpha=.85;g.beginPath();S.forEach((q,j)=>{const p=pr([q.x,q.y,q.z]);j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);});g.stroke();g.globalAlpha=1;}
   for(const i of IMP)dibImp3D(g,i,pr,k);
+  const dtMs=performance.now()-tIni;
+  if(V3_MODO_CAL==='auto'&&Wp<=pf.dragWp+20){
+    if(dtMs>95){
+      if(++V3_SLOW>=2&&V3_NIVEL!=='bajo'){
+        V3_NIVEL=V3_NIVEL==='alto'?'medio':'bajo';V3_SLOW=0;
+        const oAuto=$('v3cal')&&$('v3cal').querySelector('option[value="auto"]');
+        if(oAuto)oAuto.textContent='Auto ('+v3Perf().nom+')';
+      }
+    }else V3_SLOW=0;
+  }
 }
-let v3t=null;function v3Soon(){clearTimeout(v3t);v3t=setTimeout(()=>v3Render(560),160);}
-function v3Abrir(){if(!vol)return;$('v3').classList.add('on');v3Render(280);v3Soon();}
+let v3t=null;function v3Soon(){clearTimeout(v3t);v3t=setTimeout(()=>v3Render(v3Perf().fullWp),v3Perf().dSoon);}
+function v3Abrir(){if(!vol)return;$('v3').classList.add('on');v3Render(v3Perf().dragWp);v3Soon();}
+if($('v3cal'))$('v3cal').onchange=()=>{aplicarCalidad3D($('v3cal').value,true);if($('v3').classList.contains('on')){v3Render(v3Perf().dragWp);v3Soon();}v3PaneSoon(40);};
 $('b3d').onclick=v3Abrir;$('v3e').onclick=exportarSTL;$('v3x').onclick=()=>$('v3').classList.remove('on');
 document.querySelectorAll('#v3 [data-p]').forEach(b=>b.onclick=()=>{[V3.yaw,V3.pitch]=b.dataset.p.split(',').map(Number);v3Render(280);v3Soon();});
 function syncV3Estilo(){
@@ -1278,9 +1317,9 @@ $('v3m').onchange=()=>{if($('v3m').value!=='t'&&!SEGM){const n=segmentar();if(n=
 {const cv=$('c3');let dr=null;
   cv.addEventListener('mousedown',e=>{dr=[e.clientX,e.clientY];cv.style.cursor='grabbing';});
   addEventListener('mouseup',()=>{if(dr){dr=null;$('c3').style.cursor='grab';}});
-  addEventListener('mousemove',e=>{if(!dr)return;V3.yaw+=(e.clientX-dr[0])*0.01;V3.pitch=clamp(V3.pitch+(e.clientY-dr[1])*0.01,-1.5708,1.5708);dr=[e.clientX,e.clientY];v3Render(200);v3Soon();});
-  cv.addEventListener('wheel',e=>{e.preventDefault();V3.zoom=clamp(V3.zoom*(e.deltaY<0?1.12:1/1.12),0.5,5);v3Render(220);v3Soon();},{passive:false});}
-function v3Captura(){v3Render(900);CASE.tomas.push({id:uid(),v:'T',k:null,info:'umbral '+$('v3t').value+' HU',fecha:new Date().toISOString(),nota:'',incluir:true,png:$('c3').toDataURL('image/png'),medidas:[]});v3Render(560);touch();panel();toast('Captura 3D guardada en el caso');}
+  addEventListener('mousemove',e=>{if(!dr)return;V3.yaw+=(e.clientX-dr[0])*0.01;V3.pitch=clamp(V3.pitch+(e.clientY-dr[1])*0.01,-1.5708,1.5708);dr=[e.clientX,e.clientY];v3Render(v3Perf().dragWp);v3Soon();});
+  cv.addEventListener('wheel',e=>{e.preventDefault();V3.zoom=clamp(V3.zoom*(e.deltaY<0?1.12:1/1.12),0.5,5);v3Render(v3Perf().dragWp);v3Soon();},{passive:false});}
+function v3Captura(){v3Render(v3Perf().capWp);CASE.tomas.push({id:uid(),v:'T',k:null,info:'umbral '+$('v3t').value+' HU',fecha:new Date().toISOString(),nota:'',incluir:true,png:$('c3').toDataURL('image/png'),medidas:[]});v3Render(v3Perf().fullWp);touch();panel();toast('Captura 3D guardada en el caso');}
 $('v3c').onclick=v3Captura;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('v3').classList.contains('on'))$('v3').classList.remove('on');},true);
 // ---- comparar dos tomas (la B se lee aparte y no toca el caso abierto) ----
@@ -2141,15 +2180,15 @@ function v3Pane(Wp){
   const im=g.getImageData(0,0,Wp,Wp),a=im.data;for(let k=0;k<a.length;k+=4)if(!(a[k]|a[k+1]|a[k+2]))a[k+3]=0; // el fondo negro pasa a transparente: se ve el degradado de la ventana
   g.putImageData(im,0,0);fit(d);
 }
-function v3PaneSoon(ms=700){clearTimeout(v3pT);v3pT=setTimeout(()=>{
+function v3PaneSoon(ms){clearTimeout(v3pT);v3pT=setTimeout(()=>{
   if(!vol||!DIST.vis['3d']||$('v3').classList.contains('on'))return;
-  const sig=JSON.stringify([IMP,NERV.p,NERV.d,V3.yaw,V3.pitch,V3.zoom,$('v3t').value,$('v3est').value,$('v3op').value,$('v3m').value,$('v3a').value,$('v3b').value,$('v3s').checked]);
-  if(sig===v3pSig&&v3pVol===vol)return;v3pSig=sig;v3pVol=vol;v3Pane(420);},ms);}
+  const sig=JSON.stringify([IMP,NERV.p,NERV.d,V3.yaw,V3.pitch,V3.zoom,$('v3t').value,$('v3est').value,$('v3op').value,$('v3m').value,$('v3a').value,$('v3b').value,$('v3s').checked,V3_NIVEL]);
+  if(sig===v3pSig&&v3pVol===vol)return;v3pSig=sig;v3pVol=vol;v3Pane(v3Perf().paneWp);},ms==null?v3Perf().dPane:ms);}
 {const cv=$('cT');let dr=null,q=0;
   cv.addEventListener('mousedown',e=>{if(e.button!==0||!vol)return;dr=[e.clientX,e.clientY];cv.style.cursor='grabbing';e.preventDefault();});
   addEventListener('mouseup',()=>{if(!dr)return;dr=null;cv.style.cursor='';v3PaneSoon(30);});
   addEventListener('mousemove',e=>{if(!dr)return;V3.yaw+=(e.clientX-dr[0])*0.01;V3.pitch=clamp(V3.pitch+(e.clientY-dr[1])*0.01,-1.5708,1.5708);dr=[e.clientX,e.clientY];
-    if(!q)q=requestAnimationFrame(()=>{q=0;if(dr)v3Pane(200);});});}
+    if(!q)q=requestAnimationFrame(()=>{q=0;if(dr)v3Pane(v3Perf().dragWp);});});}
 $('v3x').addEventListener('click',()=>v3PaneSoon());addEventListener('keydown',e=>{if(e.key==='Escape')v3PaneSoon();},true);
 // ---- panel «Distribución» ----
 const dp=$('dp'),bDis=$('bDis');
@@ -2190,7 +2229,7 @@ dp.addEventListener('pointerdown',e=>{dragged=false;const grip=e.target.closest(
     document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);}
 });
 layoutDist();
-(async()=>{CLIN=(await api.cfgLeer())||{};aplicarTema(CLIN.tema||'dark');if(Number.isFinite(CLIN.impOp))impOp=clamp(CLIN.impOp,0,1);if(typeof CLIN.impSeguir==='boolean')impSeguir=CLIN.impSeguir;if(distValida(CLIN.dist)){const d=CLIN.dist;DIST={order:[...d.order],vis:{...d.vis},tomas:d.tomas,struct:d.struct,size:d.size};layoutDist();}recientes();drvRefrescar(false);const i=await api.inicial();if(i.vdc)abrirVdc(i.vdc);else if(i.dir)abrirDicom(i.dir);})();
+(async()=>{CLIN=(await api.cfgLeer())||{};aplicarTema(CLIN.tema||'dark');if(api.infoEquipo){try{HW_INFO=(await api.infoEquipo())||HW_INFO;}catch{}}aplicarCalidad3D(CLIN.calidad3d||'auto',false);if(Number.isFinite(CLIN.impOp))impOp=clamp(CLIN.impOp,0,1);if(typeof CLIN.impSeguir==='boolean')impSeguir=CLIN.impSeguir;if(distValida(CLIN.dist)){const d=CLIN.dist;DIST={order:[...d.order],vis:{...d.vis},tomas:d.tomas,struct:d.struct,size:d.size};layoutDist();}recientes();drvRefrescar(false);const i=await api.inicial();if(i.vdc)abrirVdc(i.vdc);else if(i.dir)abrirDicom(i.dir);})();
 </script>
 </body>
 </html>

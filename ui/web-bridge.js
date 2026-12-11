@@ -134,6 +134,7 @@
     sucio: () => {},
     buscarActualizacion: async () => ({ actual: '1.2.0-web', nueva: false }),
     abrirUrl: (u) => { if (/^https:\/\//.test(u)) window.open(u, '_blank', 'noopener'); },
+    infoEquipo: async () => ({ cores: navigator.hardwareConcurrency || 4, ramGb: navigator.deviceMemory || 0 }),
     driveEstado: async () => ({ instalado: false, conectado: false }),
     driveConectar: async () => ({ error: 'En la versión web sube tus archivos directamente desde el navegador.' }),
     driveListar: async () => ({ items: [] }),

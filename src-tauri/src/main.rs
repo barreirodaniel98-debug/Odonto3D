@@ -974,6 +974,51 @@ async fn buscar_actualizacion(app: AppHandle) -> Value {
 }
 
 #[tauri::command]
+fn info_equipo() -> Value {
+    let cores = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4);
+    let ram_gb = detect_ram_gb();
+    json!({ "cores": cores, "ramGb": ram_gb })
+}
+
+fn detect_ram_gb() -> u32 {
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(out) = Command::new("sysctl").args(["-n", "hw.memsize"]).output() {
+            if let Ok(s) = String::from_utf8(out.stdout) {
+                if let Ok(bytes) = s.trim().parse::<u64>() {
+                    return ((bytes as f64) / 1073741824.0).round() as u32;
+                }
+            }
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        if let Ok(out) = Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-Command",
+                "[math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB)",
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+        {
+            if let Ok(s) = String::from_utf8(out.stdout) {
+                if let Ok(gb) = s.trim().parse::<u32>() {
+                    if gb > 0 {
+                        return gb;
+                    }
+                }
+            }
+        }
+    }
+    0
+}
+
+#[tauri::command]
 fn abrir_url(app: AppHandle, url: String) {
     if url.starts_with("https://github.com/") {
         let _ = app.opener().open_url(url, None::<&str>);
@@ -1101,6 +1146,7 @@ fn main() {
             sucio,
             buscar_actualizacion,
             abrir_url,
+            info_equipo,
             drive_estado,
             drive_conectar,
             drive_listar,
