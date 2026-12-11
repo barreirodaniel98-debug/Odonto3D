@@ -51,7 +51,7 @@
       return uploadFiles(files, sec);
     },
     abrirVdc: async (_p, sec) => {
-      const files = await pickFiles({ accept: '.oim,.vdc' });
+      const files = await pickFiles({ accept: '.o3d,.oim,.vdc' });
       return uploadFiles(files, sec);
     },
     guardar: async (state, _como, _vol, anonimo) => {
@@ -63,7 +63,7 @@
       });
       if (!r.ok) return { error: 'No se pudo generar el archivo .oim' };
       const blob = await r.blob();
-      const name = (anonimo ? 'Caso anónimo' : (state && state.nombre) || 'caso') + '.oim';
+      const name = (anonimo ? 'Caso anónimo' : (state && state.nombre) || 'caso') + '.o3d';
       triggerDownload(blob, name);
       return { path: name, mb: +(blob.size / 1048576).toFixed(1), rapido: false };
     },

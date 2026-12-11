@@ -87,7 +87,7 @@ pub fn normalizar_carpeta(c: Option<&str>) -> Result<String, String> {
 
 fn valid_ext(path_str: &str) -> Option<String> {
     let lower = path_str.to_ascii_lowercase();
-    for ext in ["oim", "vdc", "zip", "rar", "dcm", "ima"] {
+    for ext in ["o3d", "oim", "vdc", "zip", "rar", "dcm", "ima"] {
         if lower.ends_with(&format!(".{ext}")) {
             return Some(ext.to_string());
         }
@@ -225,7 +225,7 @@ pub fn subir(
     }
     let c = normalizar_carpeta(carpeta)?;
     let sub = limpiar_segmento(subcarpeta, "Estudio");
-    let fname = limpiar_segmento(nombre_archivo, "estudio.oim");
+    let fname = limpiar_segmento(nombre_archivo, "estudio.o3d");
     let remote_path = if c.is_empty() {
         format!("{sub}/{fname}")
     } else {

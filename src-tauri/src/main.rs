@@ -239,8 +239,8 @@ async fn abrir_vdc(
                 app_clone
                     .dialog()
                     .file()
-                    .set_title("Abrir caso")
-                    .add_filter("Caso Scan 3D", &["oim", "vdc"])
+                    .set_title("Abrir caso guardado (.o3d / .oim)")
+                    .add_filter("Caso Odonto 3D", &["o3d", "oim", "vdc"])
                     .blocking_pick_file()
             })
             .await
@@ -309,14 +309,14 @@ async fn guardar(
     let mut target_path = if anonimo { None } else { cur.path.clone() };
     if target_path.is_none() || como || anonimo {
         let default_name = if anonimo {
-            "Caso anónimo.oim".to_string()
+            "Caso anónimo.o3d".to_string()
         } else {
             let base = case_state
                 .get("nombre")
                 .and_then(|v| v.as_str())
                 .or_else(|| cur.meta.get("nombre").and_then(|v| v.as_str()))
                 .unwrap_or("caso");
-            format!("{}.oim", clean_filename(base, "caso"))
+            format!("{}.o3d", clean_filename(base, "caso"))
         };
         let app_clone = app.clone();
         let docs = app.path().document_dir().ok();
@@ -326,7 +326,7 @@ async fn guardar(
                 .file()
                 .set_title("Guardar caso")
                 .set_file_name(&default_name)
-                .add_filter("Caso Scan 3D", &["oim"]);
+                .add_filter("Caso Odonto 3D", &["o3d"]);
             if let Some(d) = docs {
                 dlg = dlg.set_directory(d);
             }
@@ -339,8 +339,8 @@ async fn guardar(
             return Ok(Value::Null);
         };
         let mut p = fp.into_path().map_err(|e| e.to_string())?;
-        if p.extension().and_then(|e| e.to_str()) != Some("oim") {
-            p.set_extension("oim");
+        if p.extension().and_then(|e| e.to_str()) != Some("o3d") {
+            p.set_extension("o3d");
         }
         target_path = Some(p);
     }
@@ -421,7 +421,7 @@ async fn enviar_nube(
         .unwrap_or("estudio");
     let dest = desktop
         .join("Escáneres a Nube")
-        .join(format!("{}.oim", clean_filename(base, "estudio")));
+        .join(format!("{}.o3d", clean_filename(base, "estudio")));
 
     let res = tauri::async_runtime::spawn_blocking(move || {
         write_oim(&dest, &cur.meta, &case_state, &cur.vol, cur.comp.as_ref())
@@ -663,7 +663,7 @@ async fn drive_abrir(
     };
     let path_str = local_path.to_string_lossy().to_string();
     let lower = path_str.to_ascii_lowercase();
-    if lower.ends_with(".oim") || lower.ends_with(".vdc") {
+    if lower.ends_with(".o3d") || lower.ends_with(".oim") || lower.ends_with(".vdc") {
         abrir_vdc(app, state, Some(path_str), Some(false)).await
     } else {
         abrir(app, state, Some(path_str), Some(false), None).await
@@ -706,7 +706,7 @@ async fn drive_subir(
             write_dicom_zip(&lf, &cur.meta, &cur.vol, false, Some(&base))?;
             (lf, rn)
         } else {
-            let rn = format!("{base}.oim");
+            let rn = format!("{base}.o3d");
             let lf = tmp_dir.path().join(&rn);
             write_oim(&lf, &cur.meta, &case_state, &cur.vol, cur.comp.as_ref())?;
             (lf, rn)
@@ -979,7 +979,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         &[
             &item("dicom", "Abrir carpeta DICOM…", Some("CmdOrCtrl+O"))?,
             &item("dicom-archivo", "Abrir archivo comprimido (.zip / .rar / .dcm)…", None)?,
-            &item("vdc", "Abrir caso guardado (.oim)…", Some("CmdOrCtrl+Shift+O"))?,
+            &item("vdc", "Abrir caso guardado (.o3d)…", Some("CmdOrCtrl+Shift+O"))?,
             &PredefinedMenuItem::separator(app)?,
             &item("guardar", "Guardar caso", Some("CmdOrCtrl+S"))?,
             &item("guardar-como", "Guardar como…", Some("CmdOrCtrl+Shift+S"))?,
@@ -1041,7 +1041,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 fn main() {
     let initial_vdc = std::env::args()
         .skip(1)
-        .find(|a| a.ends_with(".oim") || a.ends_with(".vdc"));
+        .find(|a| a.ends_with(".o3d") || a.ends_with(".oim") || a.ends_with(".vdc"));
     let state = AppState::default();
     if let Some(p) = initial_vdc {
         *state.pendiente.lock().unwrap() = Some(p);

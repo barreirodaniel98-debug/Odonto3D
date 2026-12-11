@@ -18,9 +18,9 @@
     "targets": ["app", "dmg", "nsis"],
     "fileAssociations": [
       {
-        "ext": ["oim", "vdc"],
+        "ext": ["o3d", "oim", "vdc"],
         "name": "Caso Odonto3D",
-        "description": "Caso 3D CBCT guardado de Scan 3D / Odonto3D",
+        "description": "Caso 3D CBCT guardado de Odonto 3D",
         "role": "Editor"
       }
     ],

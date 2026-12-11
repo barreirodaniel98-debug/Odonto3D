@@ -6,9 +6,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <title>Scan 3D</title>
 <style>
-:root{--bg:#14161a;--panel:#1c1f25;--line:#2c3038;--tx:#e8eaed;--mut:#8b919c;--ac:#4aa8ff;--ok:#4aff9a;--warn:#ffe14a}
+:root{--bg:#121212;--panel:#1C1C1E;--card2:#252528;--line:rgba(255,255,255,.09);--tx:#ECECEC;--mut:#8E8E93;--ac:#38BDF8;--ac-tx:#06131F;--ok:#34D399;--warn:#F59E0B;--sh:0 12px 36px rgba(0,0,0,.45)}
+:root[data-theme="light"]{--bg:#F2F2F7;--panel:#FFFFFF;--card2:#F6F8FB;--line:rgba(47,74,184,.14);--tx:#0F172A;--mut:#5A6580;--ac:#0284C7;--ac-tx:#FFFFFF;--ok:#0F9D58;--warn:#B45309;--sh:0 8px 28px rgba(15,17,22,.10)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px -apple-system,system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13.5px/1.4 -apple-system,"SF Pro Display","Inter",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 #app{display:grid;grid-template-rows:68px 26px 1fr;height:100vh;width:100vw}
 #bar{display:flex;align-items:stretch;gap:0;padding:6px 10px 0;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden}
 #bar .fl{flex:1;min-width:8px}
@@ -21,11 +22,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px -a
 .tb.w2{width:66px}
 .tb .ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tb span{font-size:10.5px;line-height:1;color:var(--mut);white-space:nowrap}
-.tb:hover{background:#262a32;border-color:var(--line)}
+.tb:hover{background:var(--card2);border-color:var(--line)}
 .tb:hover span{color:var(--tx)}
 .tb:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
-.tb.on,.tb.pri{background:var(--ac);color:#04101c;border-color:var(--ac)}
-.tb.on span,.tb.pri span{color:#04101c;font-weight:600}
+.tb.on,.tb.pri{background:var(--ac);color:var(--ac-tx);border-color:var(--ac)}
+.tb.on span,.tb.pri span{color:var(--ac-tx);font-weight:600}
 .tb.pri:hover{filter:brightness(1.08)}
 #infoBar{display:flex;align-items:center;padding:0 14px;color:var(--mut);font-size:12px;border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap;overflow:hidden}
 #infoBar b{color:var(--tx);font-weight:600}
@@ -42,8 +43,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px -a
 .pop-menu hr{border:none;border-top:1px solid var(--line);margin:4px 6px}
 #tip{position:fixed;z-index:70;background:#0d0f12;border:1px solid var(--line);color:var(--tx);font-size:12px;padding:4px 9px;border-radius:6px;pointer-events:none;white-space:nowrap}
 button,select,input,textarea{font:inherit;color:var(--tx)}
-button,select{background:#262a32;border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;flex:none}
-button:hover{border-color:var(--ac)} button.on{background:var(--ac);color:#04101c;border-color:var(--ac)} button.pri{background:var(--ac);color:#04101c;border-color:var(--ac);font-weight:600}
+button,select{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;flex:none;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ac)} button.on{background:var(--ac);color:var(--ac-tx);border-color:var(--ac)} button.pri{background:var(--ac);color:var(--ac-tx);border-color:var(--ac);font-weight:600}
 label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[type=range]{width:100px;accent-color:var(--ac)}
 #main{display:flex;min-height:0}
 #area{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
@@ -245,18 +246,49 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
 #p-imp .eva .sem{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:500}#p-imp .eva .sem i{width:12px;height:12px;border-radius:50%;display:inline-block}
 #p-imp .eva .sug{margin-top:6px}#p-imp .eva small.n{display:block;color:var(--mut);font-size:11px;margin-top:4px}
 #p-imp .eva .ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#p-imp .eva .ch button{border:1px solid var(--line);background:none;color:var(--tx);border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer}#p-imp .eva .ch button.on{border-color:var(--ac);color:var(--ac)}
-#p-imp .eva .bt{display:flex;gap:8px;margin-top:8px}#p-imp .eva .bt button{flex:1;border-radius:8px;padding:8px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--tx)}#p-imp .eva .bt button.pri{background:var(--ac);color:#06121f;border:none;font-weight:500}
+#p-imp .eva .bt{display:flex;gap:8px;margin-top:8px}#p-imp .eva .bt button{flex:1;border-radius:8px;padding:8px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--tx)}#p-imp .eva .bt button.pri{background:var(--ac);color:var(--ac-tx);border:none;font-weight:500}
+#st{border-radius:18px;box-shadow:var(--sh)}
+.st-col{border-radius:14px}
+#st .big{border-radius:11px}
+.drv-pill,.drv-item,.rc,.mbox,.pop{border-radius:12px}
+:root[data-theme="light"] .drv-pill,:root[data-theme="light"] .drv-item,:root[data-theme="light"] .imgs>div,:root[data-theme="light"] #tip{background:var(--card2);color:var(--tx)}
+:root[data-theme="light"] .pop-menu button:hover{background:var(--card2)}
+:root[data-theme="light"] #bar cite{color:var(--mut)}
+#loadingOv{position:fixed;inset:0;z-index:120;background:rgba(10,12,16,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:24px}
+#loadingOv.on{display:flex}
+.ld-card{width:min(420px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--sh);display:flex;align-items:center;gap:15px}
+.ld-spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(56,189,248,.22);border-top-color:var(--ac);animation:odSpin .75s linear infinite;flex:none}
+.ld-tx{flex:1;min-width:0}
+.ld-tx b{display:block;font-size:15px;font-weight:700;color:var(--tx)}
+.ld-tx small{display:block;font-size:12.5px;color:var(--mut);margin-top:3px}
+.ld-bar{height:5px;border-radius:99px;background:var(--card2);margin-top:11px;overflow:hidden;position:relative}
+.ld-bar i{position:absolute;inset:0 auto 0 0;width:42%;border-radius:99px;background:var(--ac);animation:odSlide 1.15s ease-in-out infinite}
+@keyframes odSpin{to{transform:rotate(360deg)}}
+@keyframes odSlide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 </style>
 </head>
 <body>
-<div id="drop">Suelte la carpeta DICOM, archivo .zip, .rar o caso .oim para abrirlo</div>
+<div id="loadingOv" role="status" aria-live="polite">
+ <div class="ld-card">
+  <div class="ld-spin"></div>
+  <div class="ld-tx">
+   <b id="ldTit">Abriendo estudio…</b>
+   <small id="ldSub">Procesando tomografía en Rust</small>
+   <div class="ld-bar"><i></i></div>
+  </div>
+ </div>
+</div>
+<div id="drop">Suelte la carpeta DICOM, archivo .zip, .rar o caso .o3d para abrirlo</div>
 <div id="start">
  <div id="st">
   <div class="st-col">
-   <h1>Scan 3D</h1>
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px">
+    <h1 style="margin:0">Scan 3D</h1>
+    <button id="sTema" type="button" style="font-size:12px;padding:5px 10px" title="Cambiar entre modo claro y oscuro">☀ Claro</button>
+   </div>
    <p>Tomografías CBCT: panorámica, cortes, medidas, DICOM e informe.</p>
    <button class="big pri" id="sDicom">Abrir tomografía (carpeta, .zip o .rar)…<small>Lee carpetas DICOM, archivos .zip / .rar o multiframe (o arrástrelos aquí)</small></button>
-   <button class="big" id="sVdc">Abrir caso guardado…<small>Archivo .oim: abre al instante con medidas, capturas y apuntes</small></button>
+   <button class="big" id="sVdc">Abrir caso guardado (.o3d)…<small>Abre al instante con medidas, capturas y apuntes (compatible con .oim)</small></button>
    <div id="recw" style="display:none"><h3>Recientes</h3><div id="rec"></div></div>
    <button class="big" id="sBack" style="display:none;margin-top:auto">Volver al caso abierto</button>
    <div id="smsg"></div>
@@ -275,11 +307,11 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
     <input type="text" id="drvBusq" placeholder="Buscar por paciente o archivo en Drive…">
     <div class="drv-seg" id="drvFilt">
      <button class="on" data-f="all">Todos</button>
-     <button data-f="oim">.OIM</button>
+     <button data-f="oim">.O3D / .OIM</button>
      <button data-f="dcm">.ZIP / .RAR</button>
     </div>
    </div>
-   <div class="drv-list" id="drvList"><div class="empty">Pulsa «Conectar Google Drive» para explorar tus escáneres y casos .oim.</div></div>
+   <div class="drv-list" id="drvList"><div class="empty">Pulsa «Conectar Google Drive» para explorar tus escáneres y casos .o3d.</div></div>
    <div class="drv-foot"><span>Carpeta: <b id="drvCarpTxt" style="color:var(--tx)">Mac/Escáneres</b></span><span id="drvCount"></span></div>
   </div>
  </div>
@@ -294,7 +326,7 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
   <div class="g"><div class="bs"><button id="bEva" class="tb tg" aria-label="Evaluar sitio: haga clic en el centro de la cresta y se miden alto y ancho  E" data-tip="Evaluar sitio: haga clic en el centro de la cresta y se miden alto y ancho  E"><svg class="ic" aria-hidden="true"><use href="#i-ruler-measure"/></svg><span>Evaluar</span></button><button id="bImp" class="tb tg" aria-label="Colocar un implante: haga clic donde va  I" data-tip="Colocar un implante: haga clic donde va  I"><svg class="ic" aria-hidden="true"><use href="#n-implant"/></svg><span>Implante</span></button><button id="bCor" class="tb tg" aria-label="Colocar una corona: haga clic donde va  C" data-tip="Colocar una corona: haga clic donde va  C"><svg class="ic" aria-hidden="true"><use href="#n-crown"/></svg><span>Corona</span></button><button id="bNer" class="tb tg" aria-label="Marcar el nervio de la mandíbula con clics a lo largo del conducto  N" data-tip="Marcar el nervio de la mandíbula con clics a lo largo del conducto  N"><svg class="ic" aria-hidden="true"><use href="#n-nerve"/></svg><span>Nervio</span></button><button id="b3d" class="tb" aria-label="Ver la mandíbula y los dientes en tres dimensiones, para girarlos" data-tip="Ver la mandíbula y los dientes en tres dimensiones, para girarlos"><svg class="ic" aria-hidden="true"><use href="#i-cube-3d-sphere"/></svg><span>3D</span></button><button id="bCmp" class="tb w" aria-label="Comparar dos tomografías del mismo paciente" data-tip="Comparar dos tomografías del mismo paciente"><svg class="ic" aria-hidden="true"><use href="#i-columns-2"/></svg><span>Comparar</span></button></div><cite>Planificar</cite></div>
   <div class="fl"></div>
   <div class="g"><div class="bs"><button id="bUn" class="tb w" aria-label="Deshacer el último cambio  ⌘Z" data-tip="Deshacer el último cambio  ⌘Z"><svg class="ic" aria-hidden="true"><use href="#i-arrow-back-up"/></svg><span>Deshacer</span></button><button id="bRe" class="tb w" aria-label="Volver a hacer el cambio deshecho  ⇧⌘Z" data-tip="Volver a hacer el cambio deshecho  ⇧⌘Z"><svg class="ic" aria-hidden="true"><use href="#i-arrow-forward-up"/></svg><span>Rehacer</span></button></div><cite>Editar</cite></div>
-  <div class="g nb"><div class="bs"><button id="bPanel" class="tb tg" aria-label="Mostrar u ocultar el panel de la derecha" data-tip="Mostrar u ocultar el panel de la derecha"><svg class="ic" aria-hidden="true"><use href="#i-layout-sidebar-right"/></svg><span>Panel</span></button><button id="bAyuda" class="tb" aria-label="Ver las teclas rápidas y la ayuda  ⌘/" data-tip="Ver las teclas rápidas y la ayuda  ⌘/"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg><span>Ayuda</span></button><button id="bClin" class="tb" aria-label="Escribir el nombre de su clínica y su firma para los informes" data-tip="Escribir el nombre de su clínica y su firma para los informes"><svg class="ic" aria-hidden="true"><use href="#i-building-hospital"/></svg><span>Clínica</span></button></div><cite>Ajustes</cite></div>
+  <div class="g nb"><div class="bs"><button id="bPanel" class="tb tg" aria-label="Mostrar u ocultar el panel de la derecha" data-tip="Mostrar u ocultar el panel de la derecha"><svg class="ic" aria-hidden="true"><use href="#i-layout-sidebar-right"/></svg><span>Panel</span></button><button id="bTema" class="tb" aria-label="Cambiar entre modo claro y oscuro" data-tip="Cambiar entre modo claro y oscuro"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg><span id="bTemaLbl">Claro</span></button><button id="bAyuda" class="tb" aria-label="Ver las teclas rápidas y la ayuda  ⌘/" data-tip="Ver las teclas rápidas y la ayuda  ⌘/"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg><span>Ayuda</span></button><button id="bClin" class="tb" aria-label="Escribir el nombre de su clínica y su firma para los informes" data-tip="Escribir el nombre de su clínica y su firma para los informes"><svg class="ic" aria-hidden="true"><use href="#i-building-hospital"/></svg><span>Clínica</span></button></div><cite>Ajustes</cite></div>
  </div>
  <div id="infoBar"><b id="infoN"></b><i></i><span id="infoM"></span><i id="infoI"></i><span id="info"></span><span id="info3" style="margin-left:auto"></span><span id="upd"></span></div>
  <div id="pop" class="pop" hidden>
@@ -311,9 +343,9 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
   <button id="pEnvNube"><b>Enviar caso a la nube (Drive)</b><small>Guarda en «Escáneres a Nube» para subida diaria 20:00</small></button>
  </div>
  <div id="popDrive" class="pop pop-menu" hidden>
-  <button id="dExplorar"><b>Explorar archivos en Google Drive</b><small>Ver carpetas, .oim y .zip / .rar de pacientes</small></button>
+  <button id="dExplorar"><b>Explorar archivos en Google Drive</b><small>Ver carpetas, .o3d, .oim y .zip / .rar de pacientes</small></button>
   <hr>
-  <button id="dSubirOim"><b>Subir caso actual (.oim) a Drive</b><small>Sube directo a Mac/Escáneres/&lt;Paciente&gt;</small></button>
+  <button id="dSubirOim"><b>Subir caso actual (.o3d) a Drive</b><small>Sube directo a Mac/Escáneres/&lt;Paciente&gt;</small></button>
   <button id="dSubirDcm"><b>Subir como DICOM (.zip) a Drive</b><small>Exporta serie DICOM estándar y la sube a Drive</small></button>
   <hr>
   <button id="dConfig"><b>Conectar / Cambiar carpeta de Drive…</b><small id="dCarpHint">Carpeta: Mac/Escáneres</small></button>
@@ -1738,11 +1770,43 @@ function cargarDatos0(r){
   render();  hisIni();tomaSel=null;v3PaneSoon(30);
 }
 const seguir=()=>!vol||!dirty||confirm('Hay cambios sin guardar en este caso. ¿Abrir otro y perder esos cambios?'); // abrir otro caso reemplaza el actual
-function falla(t){$('smsg').textContent=t;$('start').classList.remove('off');}
-async function abrirDicom(dir,modo){if(!seguir())return;$('smsg').textContent='Leyendo archivos…';await new Promise(r=>setTimeout(r,30));const r=await api.abrir(dir,false,modo);
-  if(!r){$('smsg').textContent='';return;}if(r.error)return falla(r.error);if(cargarDatos(r))toast('Escáner leído. Guarda el caso (Cmd+S) para abrirlo al instante la próxima vez.',4500);}
-async function abrirVdc(p){if(!seguir())return;$('smsg').textContent='Abriendo caso…';await new Promise(r=>setTimeout(r,30));const r=await api.abrirVdc(p);
-  if(!r){$('smsg').textContent='';return;}if(r.error)return falla(r.error);if(cargarDatos(r))toast('Caso abierto');}
+function mostrarCarga(on,tit,sub){
+  const ov=$('loadingOv');if(!ov)return;
+  if(tit)$('ldTit').textContent=tit;
+  if(sub)$('ldSub').textContent=sub;
+  ov.classList.toggle('on',!!on);
+}
+function aplicarTema(t){
+  const claro=t==='light';
+  document.documentElement.dataset.theme=claro?'light':'dark';
+  if($('sTema'))$('sTema').textContent=claro?'☾ Oscuro':'☀ Claro';
+  if($('bTemaLbl'))$('bTemaLbl').textContent=claro?'Oscuro':'Claro';
+}
+function toggleTema(){
+  const nuevo=document.documentElement.dataset.theme==='light'?'dark':'light';
+  aplicarTema(nuevo);
+  CLIN.tema=nuevo;
+  try{Promise.resolve(api.cfgGuardar(CLIN)).catch(()=>{});}catch{}
+}
+if($('sTema'))$('sTema').onclick=toggleTema;
+if($('bTema'))$('bTema').onclick=toggleTema;
+function falla(t){mostrarCarga(false);$('smsg').textContent=t;$('start').classList.remove('off');}
+async function abrirDicom(dir,modo){
+  if(!seguir())return;
+  mostrarCarga(true,'Procesando tomografía CBCT…','Decodificando cortes DICOM en paralelo (Rust)');
+  await new Promise(r=>setTimeout(r,30));
+  let r;
+  try{r=await api.abrir(dir,false,modo);}finally{mostrarCarga(false);}
+  if(!r){$('smsg').textContent='';return;}if(r.error)return falla(r.error);if(cargarDatos(r))toast('Escáner leído. Guarda el caso (Cmd+S) como .o3d para abrirlo al instante la próxima vez.',4500);
+}
+async function abrirVdc(p){
+  if(!seguir())return;
+  mostrarCarga(true,'Abriendo caso guardado…','Descomprimiendo volumen y reconstruyendo cortes');
+  await new Promise(r=>setTimeout(r,30));
+  let r;
+  try{r=await api.abrirVdc(p);}finally{mostrarCarga(false);}
+  if(!r){$('smsg').textContent='';return;}if(r.error)return falla(r.error);if(cargarDatos(r))toast('Caso abierto');
+}
 async function guardar(como,anonimo){
   if(!vol)return;toast('Guardando…',60000);const r=await api.guardar(serialize(),como,vol,anonimo);
   if(!r){$('toast').style.display='none';return;}if(r.error)return toast('No se pudo guardar: '+r.error,5000);
@@ -1783,8 +1847,8 @@ function drvPintar(){
   if(DRV.cargando){box.append(h('div',{className:'empty',textContent:'Leyendo carpeta «'+c+'» en Google Drive…'}));return;}
   const q=$('drvBusq').value.trim().toLowerCase();
   const list=DRV.items.filter(x=>{
-    if(DRV.filtro==='oim'&&x.ext!=='oim'&&x.ext!=='vdc')return false;
-    if(DRV.filtro==='dcm'&&(x.ext==='oim'||x.ext==='vdc'))return false;
+    if(DRV.filtro==='oim'&&x.ext!=='o3d'&&x.ext!=='oim'&&x.ext!=='vdc')return false;
+    if(DRV.filtro==='dcm'&&(x.ext==='o3d'||x.ext==='oim'||x.ext==='vdc'))return false;
     if(q&&!`${x.folder} ${x.name}`.toLowerCase().includes(q))return false;
     return true;
   });
@@ -1824,8 +1888,9 @@ async function drvCambiarCarpeta(){
 }
 async function drvAbrirItem(it){
   if(!seguir())return;
-  $('smsg').textContent='Descargando desde Google Drive ('+it.name+')…';
-  const r=await api.driveAbrir({carpeta:drvCarpeta(),relPath:it.relPath});
+  mostrarCarga(true,'Descargando desde Google Drive…',it.name);
+  let r;
+  try{r=await api.driveAbrir({carpeta:drvCarpeta(),relPath:it.relPath});}finally{mostrarCarga(false);}
   if(!r){$('smsg').textContent='';return;}
   if(r.error)return falla('No se pudo abrir desde Drive: '+r.error);
   if(cargarDatos(r))toast('Abierto desde Drive: '+it.name);
@@ -1865,7 +1930,7 @@ api.onAbrirVdc(p=>abrirVdc(p));
   addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
   addEventListener('drop',e=>{e.preventDefault();dc=0;dr.classList.remove('on');const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;
     const p=api.rutaDeArchivo?api.rutaDeArchivo(f):'';if(!p)return;
-    if(/\.(oim|vdc)$/i.test(p))abrirVdc(p);else abrirDicom(p);});}
+    if(/\.(o3d|oim|vdc)$/i.test(p))abrirVdc(p);else abrirDicom(p);});}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&e.detail>0)b.blur();}); // tras un clic con el mouse el botón suelta el foco: Espacio/Enter no lo vuelven a activar
 let tmpC={};
 function vistaImgs(){for(const[k,id]of[['logo','cLogoI'],['firma','cFirmaI']]){const i=$(id);i.src=tmpC[k]||'';i.style.display=tmpC[k]?'block':'none';}}
@@ -1993,7 +2058,7 @@ dp.addEventListener('pointerdown',e=>{dragged=false;const grip=e.target.closest(
     document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);}
 });
 layoutDist();
-(async()=>{CLIN=(await api.cfgLeer())||{};if(Number.isFinite(CLIN.impOp))impOp=clamp(CLIN.impOp,0,1);if(typeof CLIN.impSeguir==='boolean')impSeguir=CLIN.impSeguir;if(distValida(CLIN.dist)){const d=CLIN.dist;DIST={order:[...d.order],vis:{...d.vis},tomas:d.tomas,struct:d.struct,size:d.size};layoutDist();}recientes();drvRefrescar(false);const i=await api.inicial();if(i.vdc)abrirVdc(i.vdc);else if(i.dir)abrirDicom(i.dir);})();
+(async()=>{CLIN=(await api.cfgLeer())||{};aplicarTema(CLIN.tema||'dark');if(Number.isFinite(CLIN.impOp))impOp=clamp(CLIN.impOp,0,1);if(typeof CLIN.impSeguir==='boolean')impSeguir=CLIN.impSeguir;if(distValida(CLIN.dist)){const d=CLIN.dist;DIST={order:[...d.order],vis:{...d.vis},tomas:d.tomas,struct:d.struct,size:d.size};layoutDist();}recientes();drvRefrescar(false);const i=await api.inicial();if(i.vdc)abrirVdc(i.vdc);else if(i.dir)abrirDicom(i.dir);})();
 </script>
 </body>
 </html>

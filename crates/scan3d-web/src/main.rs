@@ -173,7 +173,7 @@ async fn upload_study(
         let _keep_tmp = tmp;
         if single_file {
             let lower = first_file.to_string_lossy().to_ascii_lowercase();
-            if lower.ends_with(".oim") || lower.ends_with(".vdc") {
+            if lower.ends_with(".o3d") || lower.ends_with(".oim") || lower.ends_with(".vdc") {
                 let oim = read_oim(&first_file)?;
                 return Ok((oim.meta, Some(oim.state), oim.vol));
             }
@@ -269,7 +269,7 @@ async fn save_oim_download(
             .header(header::CONTENT_TYPE, "application/octet-stream")
             .header(
                 header::CONTENT_DISPOSITION,
-                "attachment; filename=\"caso.oim\"",
+                "attachment; filename=\"caso.o3d\"",
             )
             .body(Body::from(bytes))
             .unwrap(),
