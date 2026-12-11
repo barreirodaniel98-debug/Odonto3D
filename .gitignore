@@ -3,6 +3,7 @@
 /node_modules
 .DS_Store
 *.log
+*.o3d
 *.oim
 *.vdc
 *.dcm

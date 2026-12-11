@@ -48,7 +48,7 @@ button:hover{border-color:var(--ac)} button.on{background:var(--ac);color:var(--
 label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[type=range]{width:100px;accent-color:var(--ac)}
 #main{display:flex;min-height:0}
 #area{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-#grid{flex:1;display:grid;gap:6px;padding:6px 6px 0;min-height:0;min-width:0}
+#grid{position:relative;flex:1;display:grid;gap:6px;padding:6px 6px 0;min-height:0;min-width:0}
 #area.sint #grid{padding-bottom:6px}
 .pane{position:relative;background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center}
 .pane canvas{max-width:100%;max-height:100%;cursor:crosshair}
@@ -61,7 +61,7 @@ label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[
 .p3-hud .seg button.on{background:var(--ac);color:var(--ac-tx)}
 .p3-hud label{display:flex;align-items:center;gap:5px;color:#b4bac4;font-size:11px;margin-left:auto}
 .p3-hud input[type=range]{width:84px;accent-color:var(--ac)}
-.ruler .pane canvas{cursor:copy}
+.ruler .pane canvas{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 2v7M12 15v7M2 12h7M15 12h7' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M12 2v7M12 15v7M2 12h7M15 12h7' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%2338bdf8' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 12 12,crosshair}
 .pane .t,.pane .i{z-index:2}
 #clin,#ayuda,#drvDlg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:15;display:flex;align-items:center;justify-content:center}
 #clin.off,#ayuda.off,#drvDlg.off{display:none}
@@ -73,11 +73,20 @@ label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[
 #ptxt{position:fixed;z-index:12;background:#0f1115;color:var(--tx);border:1px solid #ff7ab8;border-radius:6px;padding:5px 8px;width:200px}
 .pane .t{position:absolute;left:8px;top:7px;color:var(--mut);font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;pointer-events:none}
 .pane .i{position:absolute;left:6px;bottom:5px;color:var(--mut);font-size:11px;pointer-events:none;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:4px}.pane .i:empty{display:none}
-.cam{position:absolute;right:6px;top:6px;z-index:4;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border-radius:8px;background:rgba(24,27,34,.82);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.cam .ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cam{position:absolute;right:6px;top:6px;z-index:4;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border-radius:8px;background:rgba(24,27,34,.84);border:1px solid rgba(255,255,255,.16);color:#cbd5e1;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cam .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cam:hover{color:#fff;border-color:var(--ac);background:rgba(24,27,34,.96)}
-.mv-btn{position:absolute;right:38px;top:6px;z-index:4;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border-radius:8px;background:rgba(24,27,34,.82);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;font-size:13px;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.exp-btn{position:absolute;right:42px;top:6px;z-index:4;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border-radius:8px;background:rgba(24,27,34,.84);border:1px solid rgba(255,255,255,.16);color:#cbd5e1;font-size:15px;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.exp-btn:hover,.exp-btn.on{color:var(--ac-tx);background:var(--ac);border-color:var(--ac)}
+.mv-btn{position:absolute;right:78px;top:6px;z-index:4;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border-radius:8px;background:rgba(24,27,34,.84);border:1px solid rgba(255,255,255,.16);color:#cbd5e1;font-size:14px;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .mv-btn:hover,.mv-btn.on{color:var(--ac-tx);background:var(--ac);border-color:var(--ac)}
+.g-spl{position:absolute;z-index:6;user-select:none;touch-action:none}
+.g-spl.v{top:6px;bottom:6px;width:10px;margin-left:-5px;cursor:col-resize}
+.g-spl.h{left:6px;right:6px;height:10px;margin-top:-5px;cursor:row-resize}
+.g-spl::after{content:"";position:absolute;border-radius:99px;background:transparent;transition:background .12s}
+.g-spl.v::after{top:12%;bottom:12%;left:4px;width:2px}
+.g-spl.h::after{left:12%;right:12%;top:4px;height:2px}
+.g-spl:hover::after,.g-spl.on::after{background:var(--ac)}
 .pane.swap-src{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset}
 .pane.swap-dst{cursor:pointer}
 .pane.swap-dst::after{content:"Clic aquí para mover";position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(10,16,26,.58);color:#fff;font-size:14px;font-weight:700;letter-spacing:.01em;border:2px dashed var(--ac);border-radius:8px;backdrop-filter:blur(2px)}
@@ -166,8 +175,19 @@ label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[
 #dp .lr+.lr{margin-top:4px}
 #dp .ft2{padding-top:8px}#dp .ft2 button{height:40px}
 }
-/* con el botón Distribución la barra debe seguir cabiendo a 1440 px: botones anchos y grupos algo más juntos (medidas de maquetas/ventanas.html) */
-#bDis{width:68px}.tb.w{width:54px}#bar .g{padding:0 5px}#bar .g:first-child{padding-left:0}#bar .bs{gap:1px}
+/* barra compacta para caber completa en portátiles de 1280 px sin recortes */
+.tb{width:49px}.tb.w{width:52px}.tb.w2{width:60px}#bDis{width:52px}#bUndo{display:none}#bUndo.vis{display:flex}#bar .g{padding:0 4px}#bar .g:first-child{padding-left:0}#bar .bs{gap:1px}
+.ay-tabs{display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.ay-tabs button{padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600}
+.ay-tabs button.on{background:var(--ac);color:var(--ac-tx);border-color:var(--ac)}
+.ay-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ay-step{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.ay-step b{display:block;font-size:13px;color:var(--tx);margin-bottom:4px}
+.ay-step p{margin:0;font-size:12.5px;line-height:1.45;color:var(--mut)}
+#guiaBar{display:none;align-items:center;gap:10px;padding:5px 12px;background:var(--panel);border-bottom:1px solid var(--line);font-size:12px;color:var(--mut)}
+#guiaBar.on{display:flex}
+#guiaBar b{color:var(--tx);font-weight:600}
+#guiaBar button{margin-left:auto;padding:2px 8px;font-size:12px;border-radius:6px}
 #side{width:330px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 #side.off{display:none}
 #tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line)} #tabs button{flex:1;padding:6px 4px}
@@ -187,7 +207,15 @@ label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[
 #p-imp .f3{display:grid;grid-template-columns:.8fr 1.1fr 1.1fr;gap:6px}#p-imp .f3.f1{grid-template-columns:1fr}
 #p-imp .f3 label{display:block;color:var(--mut);font-size:11px}#p-imp .f3 select{width:100%;margin-top:3px;padding:5px 6px}
 #p-imp .f3 .ro{margin-top:3px;padding:6px;background:#101216;border:1px solid var(--line);border-radius:7px;color:var(--tx)}
-#p-imp .an{margin:0;padding:6px 8px;font-size:12px}
+#p-imp details.adv{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+#p-imp details.adv summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--mut);list-style:none;display:flex;align-items:center;justify-content:space-between;padding:2px 0;user-select:none}
+#p-imp details.adv summary::-webkit-details-marker{display:none}
+#p-imp details.adv summary::after{content:"▾";font-size:12px;transition:transform .15s}
+#p-imp details.adv[open] summary::after{transform:rotate(180deg)}
+#p-imp details.adv[open] summary{color:var(--tx);margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+#p-imp .imp-tip{font-size:11.5px;color:var(--mut);margin:2px 0 0;line-height:1.35}
+#p-imp .an{margin:0;padding:7px 9px;font-size:12px;background:var(--card2);border:1px solid var(--line);border-radius:9px;display:flex;flex-direction:column;gap:3px}
+#p-imp .an .al{color:#f87171;font-weight:600}
 #p-imp .vis{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #p-imp .sw{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;text-align:left;flex:1}
 #p-imp .sw .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--mut)}
@@ -281,10 +309,13 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
 .ld-card{width:min(420px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--sh);display:flex;align-items:center;gap:15px}
 .ld-spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(56,189,248,.22);border-top-color:var(--ac);animation:odSpin .75s linear infinite;flex:none}
 .ld-tx{flex:1;min-width:0}
+.ld-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .ld-tx b{display:block;font-size:15px;font-weight:700;color:var(--tx)}
-.ld-tx small{display:block;font-size:12.5px;color:var(--mut);margin-top:3px}
-.ld-bar{height:5px;border-radius:99px;background:var(--card2);margin-top:11px;overflow:hidden;position:relative}
+.ld-pct{font-size:13.5px;font-weight:700;color:var(--ac);font-variant-numeric:tabular-nums;flex:none}
+.ld-tx small{display:block;font-size:12.5px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld-bar{height:6px;border-radius:99px;background:var(--card2);margin-top:11px;overflow:hidden;position:relative}
 .ld-bar i{position:absolute;inset:0 auto 0 0;width:42%;border-radius:99px;background:var(--ac);animation:odSlide 1.15s ease-in-out infinite}
+.ld-bar.det i{animation:none;transition:width .14s ease-out}
 @keyframes odSpin{to{transform:rotate(360deg)}}
 @keyframes odSlide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 </style>
@@ -294,9 +325,9 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
  <div class="ld-card">
   <div class="ld-spin"></div>
   <div class="ld-tx">
-   <b id="ldTit">Abriendo estudio…</b>
+   <div class="ld-top"><b id="ldTit">Abriendo estudio…</b><span id="ldPct" class="ld-pct"></span></div>
    <small id="ldSub">Procesando tomografía en Rust</small>
-   <div class="ld-bar"><i></i></div>
+   <div id="ldBar" class="ld-bar"><i id="ldBarFill"></i></div>
   </div>
  </div>
 </div>
@@ -308,9 +339,9 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
     <h1 style="margin:0">Scan 3D</h1>
     <button id="sTema" type="button" style="font-size:12px;padding:5px 10px" title="Cambiar entre modo claro y oscuro">☀ Claro</button>
    </div>
-   <p>Tomografías CBCT: panorámica, cortes, medidas, DICOM e informe.</p>
-   <button class="big pri" id="sDicom">Abrir tomografía (carpeta, .zip o .rar)…<small>Lee carpetas DICOM, archivos .zip / .rar o multiframe (o arrástrelos aquí)</small></button>
-   <button class="big" id="sVdc">Abrir caso guardado (.o3d)…<small>Abre al instante con medidas, capturas y apuntes (compatible con .oim)</small></button>
+   <p>Visor 3D de tomografías dentales: panorámica, cortes, medidas, implantes e informes.</p>
+   <button class="big pri" id="sDicom">Abrir nuevo escáner…<small>Elige una carpeta DICOM o un archivo .zip / .rar (también puedes arrastrarlo aquí)</small></button>
+   <button class="big" id="sVdc">Abrir caso guardado…<small>Continúa un estudio con tus medidas, implantes y apuntes (.o3d)</small></button>
    <div id="recw" style="display:none"><h3>Recientes</h3><div id="rec"></div></div>
    <button class="big" id="sBack" style="display:none;margin-top:auto">Volver al caso abierto</button>
    <div id="smsg"></div>
@@ -329,28 +360,44 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
     <input type="text" id="drvBusq" placeholder="Buscar por paciente o archivo en Drive…">
     <div class="drv-seg" id="drvFilt">
      <button class="on" data-f="all">Todos</button>
-     <button data-f="oim">.O3D / .OIM</button>
-     <button data-f="dcm">.ZIP / .RAR</button>
+     <button data-f="oim">Casos guardados</button>
+     <button data-f="dcm">Escáneres (.zip/.rar)</button>
     </div>
    </div>
    <div class="drv-list" id="drvList"><div class="empty">Pulsa «Conectar Google Drive» para explorar tus escáneres y casos .o3d.</div></div>
-   <div class="drv-foot"><span>Carpeta: <b id="drvCarpTxt" style="color:var(--tx)">Mac/Escáneres</b></span><span id="drvCount"></span></div>
+   <div class="drv-foot"><span>Carpeta: <b id="drvCarpTxt" style="color:var(--tx)">Scan3D/Escáneres</b></span><span id="drvCount"></span></div>
   </div>
  </div>
 </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol><symbol id="i-layout-dashboard" viewBox="0 0 24 24"><path d="M4 4h6v8h-6z"/><path d="M4 16h6v4h-6z"/><path d="M14 12h6v8h-6z"/><path d="M14 4h6v4h-6z"/></symbol><symbol id="i-user-off" viewBox="0 0 24 24"><path d="M8.18 8.189a4.01 4.01 0 0 0 2.616 2.627m3.507 -.545a4 4 0 1 0 -5.59 -5.552" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4c.412 0 .81 .062 1.183 .178m2.633 2.618c.12 .38 .184 .785 .184 1.204v2" /><path d="M3 3l18 18" /></symbol><symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-device-floppy" viewBox="0 0 24 24"><path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2" /> <path d="M10 14a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M14 4l0 4l-6 0l0 -4" /></symbol><symbol id="i-file-zip" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" /><path d="M12 15v6" /><path d="M9.5 18.5l2.5 2.5l2.5 -2.5" /><path d="M5 18h2" /><path d="M17 18h2" /></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 .996c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878" /></symbol><symbol id="i-file-type-pdf" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /> <path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" /> <path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6" /> <path d="M17 18h2" /> <path d="M20 15h-3v6" /> <path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1" /></symbol><symbol id="i-wand" viewBox="0 0 24 24"><path d="M6 21l15 -15l-3 -3l-15 15l3 3" /> <path d="M15 6l3 3" /> <path d="M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" /> <path d="M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" /></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /> <path d="M13.5 6.5l4 4" /></symbol><symbol id="i-arrow-back" viewBox="0 0 24 24"><path d="M9 11l-4 4l4 4m-4 -4h11a4 4 0 0 0 0 -8h-1" /></symbol><symbol id="i-ruler-measure" viewBox="0 0 24 24"><path d="M19.875 12c.621 0 1.125 .512 1.125 1.143v5.714c0 .631 -.504 1.143 -1.125 1.143h-15.875a1 1 0 0 1 -1 -1v-5.857c0 -.631 .504 -1.143 1.125 -1.143h15.75" /> <path d="M9 12v2" /> <path d="M6 12v3" /> <path d="M12 12v3" /> <path d="M18 12v3" /> <path d="M15 12v2" /> <path d="M3 3v4" /> <path d="M3 5h18" /> <path d="M21 3v4" /></symbol><symbol id="i-angle" viewBox="0 0 24 24"><path d="M21 19h-18l9 -15" /> <path d="M20.615 15.171h.015" /> <path d="M19.515 11.771h.015" /> <path d="M17.715 8.671h.015" /> <path d="M15.415 5.971h.015" /></symbol><symbol id="i-polygon" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M17 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M3 11a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M13 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M6.5 9.5l3.5 -3" /> <path d="M14 5.5l3 1.5" /> <path d="M18.5 10l-2.5 7" /> <path d="M13.5 17.5l-7 -5" /></symbol><symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M17 7l-10 10" /> <path d="M8 7l9 0l0 9" /></symbol><symbol id="i-cube-3d-sphere" viewBox="0 0 24 24"><path d="M6 17.6l-2 -1.1v-2.5" /> <path d="M4 10v-2.5l2 -1.1" /> <path d="M10 4.1l2 -1.1l2 1.1" /> <path d="M18 6.4l2 1.1v2.5" /> <path d="M20 14v2.5l-2 1.12" /> <path d="M14 19.9l-2 1.1l-2 -1.1" /> <path d="M12 12l2 -1.1" /> <path d="M18 8.6l2 -1.1" /> <path d="M12 12l0 2.5" /> <path d="M12 18.5l0 2.5" /> <path d="M12 12l-2 -1.12" /> <path d="M6 8.6l-2 -1.1" /></symbol><symbol id="i-columns-2" viewBox="0 0 24 24"><path d="M3 4a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-16" /> <path d="M12 3v18" /></symbol><symbol id="i-adjustments-horizontal" viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M4 6l8 0" /> <path d="M16 6l4 0" /> <path d="M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M4 12l2 0" /> <path d="M10 12l10 0" /> <path d="M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M4 18l11 0" /> <path d="M19 18l1 0" /></symbol><symbol id="i-arrow-back-up" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4" /> <path d="M5 10h11a4 4 0 1 1 0 8h-1" /></symbol><symbol id="i-arrow-forward-up" viewBox="0 0 24 24"><path d="M15 14l4 -4l-4 -4" /> <path d="M19 10h-11a4 4 0 1 0 0 8h1" /></symbol><symbol id="i-zoom-reset" viewBox="0 0 24 24"><path d="M21 21l-6 -6" /> <path d="M3.268 12.043a7.017 7.017 0 0 0 6.634 4.957a7.012 7.012 0 0 0 7.043 -6.131a7 7 0 0 0 -5.314 -7.672a7.021 7.021 0 0 0 -8.241 4.403" /> <path d="M3 4v4h4" /></symbol><symbol id="i-layout-sidebar-right" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12" /> <path d="M15 4l0 16" /></symbol><symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8" /> <path d="M6 10l0 .01" /> <path d="M10 10l0 .01" /> <path d="M14 10l0 .01" /> <path d="M18 10l0 .01" /> <path d="M6 14l0 .01" /> <path d="M18 14l0 .01" /> <path d="M10 14l4 .01" /></symbol><symbol id="i-building-hospital" viewBox="0 0 24 24"><path d="M3 21l18 0" /> <path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16" /> <path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /> <path d="M10 9l4 0" /> <path d="M12 7l0 4" /></symbol><symbol id="n-implant" viewBox="0 0 24 24"><path d="M9.5 3h5l.6 3.5h-6.2z"/><path d="M8 9h8l-1.6 9.2a2.4 2.4 0 0 1-4.8 0z"/><path d="M8.4 12h7.2M8.9 14.8h6.2M9.4 17.5h5.2"/></symbol><symbol id="n-crown" viewBox="0 0 24 24"><path d="M4.5 10.5c0-3.6 2.2-5.6 4.6-5.6 1.2 0 1.9.8 2.9.8s1.7-.8 2.9-.8c2.4 0 4.6 2 4.6 5.6 0 1.5-.3 2.7-.9 4H5.4c-.6-1.3-.9-2.5-.9-4z"/><path d="M7 19h10M9 22h6" /></symbol><symbol id="n-nerve" viewBox="0 0 24 24"><path d="M3 15c3-7 6-7 9-3s6 4 9-3" stroke-dasharray="2.2 2.4"/><circle cx="3" cy="15" r="1.2"/><circle cx="21" cy="9" r="1.2"/></symbol><symbol id="n-camera" viewBox="0 0 24 24"><path d="M5 7h1.5l1.5-2h8l1.5 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="n-link" viewBox="0 0 24 24"><path d="M9 15l6-6"/><path d="M11 6l.5-.5a4 4 0 0 1 5.7 5.7L17 11M13 18l-.5.5a4 4 0 0 1-5.7-5.7L7 13"/></symbol></svg>
 <div id="app">
  <div id="bar" role="toolbar" aria-label="Herramientas">
-  <div class="g"><div class="bs"><button id="bOpen" class="tb" aria-label="Abrir un caso guardado o una carpeta de la tomografía  ⌘O" data-tip="Abrir un caso guardado o una carpeta de la tomografía  ⌘O"><svg class="ic" aria-hidden="true"><use href="#i-folder-open"/></svg><span>Abrir</span></button><button id="bSave" class="tb pri" aria-label="Guardar el caso con sus medidas y apuntes  ⌘S" data-tip="Guardar el caso con sus medidas y apuntes  ⌘S"><svg class="ic" aria-hidden="true"><use href="#i-device-floppy"/></svg><span>Guardar</span></button><button id="bAnon" class="tb w2" aria-label="Guardar una copia sin el nombre ni los datos del paciente" data-tip="Guardar una copia sin el nombre ni los datos del paciente"><svg class="ic" aria-hidden="true"><use href="#i-user-off"/></svg><span>Sin nombre</span></button><button id="bDcm" class="tb" aria-label="Exportar la tomografía como serie DICOM en archivo .zip  ⌘E" data-tip="Exportar la tomografía como serie DICOM en archivo .zip  ⌘E"><svg class="ic" aria-hidden="true"><use href="#i-file-zip"/></svg><span>DICOM</span></button><button id="bPdf" class="tb tg" aria-label="Crear informe PDF (estándar o completo), adjuntar Rx o enviar a la nube" data-tip="Crear informe PDF (estándar o completo), adjuntar Rx o enviar a la nube"><svg class="ic" aria-hidden="true"><use href="#i-file-type-pdf"/></svg><span>Informe</span></button><button id="bDrive" class="tb tg" aria-label="Explorar, abrir o subir estudios en Google Drive" data-tip="Explorar, abrir o subir estudios en Google Drive"><span class="dot" id="drvDot"></span><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span>Drive</span></button></div><cite>Caso</cite></div>
-  <div class="g"><div class="bs"><button id="bPan" class="tb tg" aria-label="Mover la imagen dentro del zoom (o arrastra con zoom activo / Espacio)  H" data-tip="Mover la imagen dentro del zoom (o arrastra con zoom activo / Espacio)  H"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>Mano</span></button><button id="bZoom" class="tb" aria-label="Volver al tamaño normal de las imágenes  0" data-tip="Volver al tamaño normal de las imágenes  0"><svg class="ic" aria-hidden="true"><use href="#i-zoom-reset"/></svg><span>Zoom 1×</span></button><button id="bImg" class="tb tg" aria-label="Cambiar el brillo, el contraste y el grosor de la panorámica" data-tip="Cambiar el brillo, el contraste y el grosor de la panorámica"><svg class="ic" aria-hidden="true"><use href="#i-adjustments-horizontal"/></svg><span>Imagen</span></button><button id="bDis" class="tb tg" aria-label="Elegir qué ventanas ve y en qué orden" data-tip="Elegir qué ventanas ve y en qué orden"><svg class="ic" aria-hidden="true"><use href="#i-layout-dashboard"/></svg><span>Distribución</span></button></div><cite>Navegar</cite></div>
-  <div class="g"><div class="bs"><button id="bAuto" class="tb w2" aria-label="Buscar la mandíbula o el maxilar por sí solo" data-tip="Buscar la mandíbula o el maxilar por sí solo"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg><span>Automático</span></button><button id="bTrace" class="tb tg" aria-label="Dibujar usted mismo la mandíbula o el maxilar con clics en el corte de arriba (axial)" data-tip="Dibujar usted mismo la mandíbula o el maxilar con clics en el corte de arriba (axial)"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg><span>Dibujar</span></button><button id="bUndo" class="tb w2" aria-label="Borrar el último punto dibujado" data-tip="Borrar el último punto dibujado"><svg class="ic" aria-hidden="true"><use href="#i-arrow-back"/></svg><span>Borrar punto</span></button></div><cite>Arcada</cite></div>
-  <div class="g"><div class="bs"><button id="bRuler" class="tb tg" aria-label="Medir una distancia en milímetros: clic al inicio y clic al final  R" data-tip="Medir una distancia en milímetros: clic al inicio y clic al final  R"><svg class="ic" aria-hidden="true"><use href="#i-ruler-measure"/></svg><span>Regla</span></button><button id="bAng" class="tb tg" aria-label="Medir un ángulo: tres clics  A" data-tip="Medir un ángulo: tres clics  A"><svg class="ic" aria-hidden="true"><use href="#i-angle"/></svg><span>Ángulo</span></button><button id="bPol" class="tb tg" aria-label="Medir una superficie: un clic por cada esquina y Enter para cerrar  P" data-tip="Medir una superficie: un clic por cada esquina y Enter para cerrar  P"><svg class="ic" aria-hidden="true"><use href="#i-polygon"/></svg><span>Área</span></button><button id="bArr" class="tb tg" aria-label="Señalar un hallazgo con una flecha y escribir qué es  F" data-tip="Señalar un hallazgo con una flecha y escribir qué es  F"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg><span>Flecha</span></button></div><cite>Medir</cite></div>
-  <div class="g"><div class="bs"><button id="bEva" class="tb tg" aria-label="Evaluar sitio: haga clic en el centro de la cresta y se miden alto y ancho  E" data-tip="Evaluar sitio: haga clic en el centro de la cresta y se miden alto y ancho  E"><svg class="ic" aria-hidden="true"><use href="#i-ruler-measure"/></svg><span>Evaluar</span></button><button id="bImp" class="tb tg" aria-label="Colocar un implante: haga clic donde va  I" data-tip="Colocar un implante: haga clic donde va  I"><svg class="ic" aria-hidden="true"><use href="#n-implant"/></svg><span>Implante</span></button><button id="bCor" class="tb tg" aria-label="Colocar una corona: haga clic donde va  C" data-tip="Colocar una corona: haga clic donde va  C"><svg class="ic" aria-hidden="true"><use href="#n-crown"/></svg><span>Corona</span></button><button id="bNer" class="tb tg" aria-label="Marcar el nervio de la mandíbula con clics a lo largo del conducto  N" data-tip="Marcar el nervio de la mandíbula con clics a lo largo del conducto  N"><svg class="ic" aria-hidden="true"><use href="#n-nerve"/></svg><span>Nervio</span></button><button id="b3d" class="tb" aria-label="Ver la mandíbula y los dientes en tres dimensiones, para girarlos" data-tip="Ver la mandíbula y los dientes en tres dimensiones, para girarlos"><svg class="ic" aria-hidden="true"><use href="#i-cube-3d-sphere"/></svg><span>3D</span></button><button id="bCmp" class="tb w" aria-label="Comparar dos tomografías del mismo paciente" data-tip="Comparar dos tomografías del mismo paciente"><svg class="ic" aria-hidden="true"><use href="#i-columns-2"/></svg><span>Comparar</span></button></div><cite>Planificar</cite></div>
+  <div class="g"><div class="bs"><button id="bOpen" class="tb" aria-label="Abrir un caso guardado o un nuevo escáner  ⌘O" data-tip="Abrir un caso guardado o un nuevo escáner  ⌘O"><svg class="ic" aria-hidden="true"><use href="#i-folder-open"/></svg><span>Abrir</span></button><button id="bSave" class="tb pri tg" aria-label="Guardar caso, copia sin nombre o exportar DICOM  ⌘S" data-tip="Guardar caso, copia sin nombre o exportar DICOM  ⌘S"><svg class="ic" aria-hidden="true"><use href="#i-device-floppy"/></svg><span>Guardar</span></button><button id="bPdf" class="tb tg" aria-label="Crear informe PDF para el paciente o adjuntar radiografía" data-tip="Crear informe PDF para el paciente o adjuntar radiografía"><svg class="ic" aria-hidden="true"><use href="#i-file-type-pdf"/></svg><span>Informe</span></button><button id="bDrive" class="tb tg" aria-label="Abrir o subir estudios en Google Drive" data-tip="Abrir o subir estudios en Google Drive"><span class="dot" id="drvDot"></span><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span>Drive</span></button></div><cite>Caso</cite></div>
+  <div class="g"><div class="bs"><button id="bPan" class="tb tg" aria-label="Mover la imagen ampliada (también con clic derecho)  H" data-tip="Mover la imagen ampliada (también con clic derecho)  H"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>Mano</span></button><button id="bZoom" class="tb" aria-label="Volver al tamaño normal de las imágenes  0" data-tip="Volver al tamaño normal de las imágenes  0"><svg class="ic" aria-hidden="true"><use href="#i-zoom-reset"/></svg><span>Zoom 1×</span></button><button id="bImg" class="tb tg" aria-label="Ajustar brillo, contraste y grosor de panorámica" data-tip="Ajustar brillo, contraste y grosor de panorámica"><svg class="ic" aria-hidden="true"><use href="#i-adjustments-horizontal"/></svg><span>Imagen</span></button><button id="bDis" class="tb tg" aria-label="Elegir qué vistas se muestran y guardar tus perfiles" data-tip="Elegir qué vistas se muestran y guardar tus perfiles"><svg class="ic" aria-hidden="true"><use href="#i-layout-dashboard"/></svg><span>Vistas</span></button></div><cite>Navegar</cite></div>
+  <div class="g"><div class="bs"><button id="bAuto" class="tb" aria-label="Detectar la arcada dental automáticamente" data-tip="Detectar la arcada dental automáticamente"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg><span>Auto</span></button><button id="bTrace" class="tb tg" aria-label="Dibujar la arcada manualmente con clics en el corte Axial" data-tip="Dibujar la arcada manualmente con clics en el corte Axial"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg><span>Dibujar</span></button><button id="bUndo" class="tb w2" aria-label="Borrar el último punto dibujado" data-tip="Borrar el último punto dibujado"><svg class="ic" aria-hidden="true"><use href="#i-arrow-back"/></svg><span>Quitar pto</span></button></div><cite>Arcada</cite></div>
+  <div class="g"><div class="bs"><button id="bRuler" class="tb tg" aria-label="Medir distancia en milímetros: clic inicio y fin  R" data-tip="Medir distancia en milímetros: clic inicio y fin  R"><svg class="ic" aria-hidden="true"><use href="#i-ruler-measure"/></svg><span>Regla</span></button><button id="bMedMas" class="tb tg" aria-label="Ángulo, área, flecha con nota, evaluar hueso y comparar" data-tip="Ángulo, área, flecha con nota, evaluar hueso y comparar"><svg class="ic" aria-hidden="true"><use href="#i-angle"/></svg><span>Más</span></button></div><cite>Medir</cite></div>
+  <div class="g"><div class="bs"><button id="bImp" class="tb tg" aria-label="Colocar o mover un implante dental  I" data-tip="Colocar o mover un implante dental  I"><svg class="ic" aria-hidden="true"><use href="#n-implant"/></svg><span>Implante</span></button><button id="bCor" class="tb tg" aria-label="Colocar una corona protésica  C" data-tip="Colocar una corona protésica  C"><svg class="ic" aria-hidden="true"><use href="#n-crown"/></svg><span>Corona</span></button><button id="bNer" class="tb tg" aria-label="Marcar el conducto del nervio dentario  N" data-tip="Marcar el conducto del nervio dentario  N"><svg class="ic" aria-hidden="true"><use href="#n-nerve"/></svg><span>Nervio</span></button><button id="b3d" class="tb" aria-label="Abrir la vista 3D en pantalla completa (Hueso, RX, STL)" data-tip="Abrir la vista 3D en pantalla completa (Hueso, RX, STL)"><svg class="ic" aria-hidden="true"><use href="#i-cube-3d-sphere"/></svg><span>3D</span></button></div><cite>Planificar</cite></div>
   <div class="fl"></div>
-  <div class="g"><div class="bs"><button id="bUn" class="tb w" aria-label="Deshacer el último cambio  ⌘Z" data-tip="Deshacer el último cambio  ⌘Z"><svg class="ic" aria-hidden="true"><use href="#i-arrow-back-up"/></svg><span>Deshacer</span></button><button id="bRe" class="tb w" aria-label="Volver a hacer el cambio deshecho  ⇧⌘Z" data-tip="Volver a hacer el cambio deshecho  ⇧⌘Z"><svg class="ic" aria-hidden="true"><use href="#i-arrow-forward-up"/></svg><span>Rehacer</span></button></div><cite>Editar</cite></div>
-  <div class="g nb"><div class="bs"><button id="bPanel" class="tb tg" aria-label="Mostrar u ocultar el panel de la derecha" data-tip="Mostrar u ocultar el panel de la derecha"><svg class="ic" aria-hidden="true"><use href="#i-layout-sidebar-right"/></svg><span>Panel</span></button><button id="bTema" class="tb" aria-label="Cambiar entre modo claro y oscuro" data-tip="Cambiar entre modo claro y oscuro"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg><span id="bTemaLbl">Claro</span></button><button id="bAyuda" class="tb" aria-label="Ver las teclas rápidas y la ayuda  ⌘/" data-tip="Ver las teclas rápidas y la ayuda  ⌘/"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg><span>Ayuda</span></button><button id="bClin" class="tb" aria-label="Escribir el nombre de su clínica y su firma para los informes" data-tip="Escribir el nombre de su clínica y su firma para los informes"><svg class="ic" aria-hidden="true"><use href="#i-building-hospital"/></svg><span>Clínica</span></button></div><cite>Ajustes</cite></div>
+  <div class="g"><div class="bs"><button id="bUn" class="tb" aria-label="Deshacer el último cambio  ⌘Z" data-tip="Deshacer el último cambio  ⌘Z"><svg class="ic" aria-hidden="true"><use href="#i-arrow-back-up"/></svg><span>Deshacer</span></button><button id="bRe" class="tb" aria-label="Rehacer cambio  ⇧⌘Z" data-tip="Rehacer cambio  ⇧⌘Z"><svg class="ic" aria-hidden="true"><use href="#i-arrow-forward-up"/></svg><span>Rehacer</span></button></div><cite>Editar</cite></div>
+  <div class="g nb"><div class="bs"><button id="bPanel" class="tb tg" aria-label="Mostrar u ocultar el panel lateral (Tomas, Medidas, Implantes)" data-tip="Mostrar u ocultar el panel lateral (Tomas, Medidas, Implantes)"><svg class="ic" aria-hidden="true"><use href="#i-layout-sidebar-right"/></svg><span>Panel</span></button><button id="bTema" class="tb" aria-label="Cambiar entre modo claro y oscuro" data-tip="Cambiar entre modo claro y oscuro"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg><span id="bTemaLbl">Claro</span></button><button id="bAyuda" class="tb" aria-label="Guía rápida de uso y atajos  ⌘/" data-tip="Guía rápida de uso y atajos  ⌘/"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg><span>Ayuda</span></button><button id="bClin" class="tb" aria-label="Configurar nombre, logo y firma de tu clínica" data-tip="Configurar nombre, logo y firma de tu clínica"><svg class="ic" aria-hidden="true"><use href="#i-building-hospital"/></svg><span>Clínica</span></button></div><cite>Ajustes</cite></div>
  </div>
+ <div id="guiaBar"><span><b>Consejo rápido:</b> Rueda del ratón = cambiar corte · Clic derecho + arrastrar = mover imagen · ⌘ + rueda = zoom · Botones <b>⇄ ⤢ 📷</b> = mover, ampliar o capturar vista.</span><button id="guiaOff" type="button" title="Ocultar este consejo">Entendido ×</button></div>
  <div id="infoBar"><b id="infoN"></b><i></i><span id="infoM"></span><i id="infoI"></i><span id="info"></span><span id="info3" style="margin-left:auto"></span><span id="upd"></span></div>
+ <div id="popSave" class="pop pop-menu" hidden>
+  <button id="mSaveNow"><b>Guardar caso ahora</b><small>Guarda medidas, implantes y apuntes (.o3d) · ⌘S</small></button>
+  <button id="mSaveAs"><b>Guardar como…</b><small>Guardar en otra carpeta o con otro nombre</small></button>
+  <hr>
+  <button id="bAnon"><b>Guardar copia sin nombre</b><small>Oculta el nombre e ID del paciente para compartir</small></button>
+  <button id="bDcm"><b>Exportar como DICOM (.zip)</b><small>Compatible con otros programas de tomografía · ⌘E</small></button>
+ </div>
+ <div id="popMed" class="pop pop-menu" hidden>
+  <button id="bAng" class="tg"><b>Medir ángulo</b><small>Haz tres clics para calcular grados · A</small></button>
+  <button id="bPol" class="tg"><b>Medir área</b><small>Clic en cada esquina y Enter para cerrar · P</small></button>
+  <button id="bArr" class="tg"><b>Flecha con nota</b><small>Señala un hallazgo y escribe qué es · F</small></button>
+  <hr>
+  <button id="bEva" class="tg"><b>Evaluar hueso del sitio</b><small>Mide alto y ancho óseo y sugiere implante · E</small></button>
+  <button id="bCmp"><b>Comparar dos escáneres</b><small>Ver antes y después del mismo paciente</small></button>
+ </div>
  <div id="pop" class="pop" hidden>
   <label>Tipo de imagen <select id="pre"><option value="1000,3000">Hueso</option><option value="1500,2500">Dientes</option><option value="100,900">Tejido blando</option><option value="1500,1200">Alto contraste</option><option value="600,1600">Hueso esponjoso</option><option value="-150,700">Vía aérea y senos</option><option value="1300,1500">Conductos radiculares</option><option value="2000,2000">Metal e implantes</option></select></label>
   <label>Brillo <input id="lvl" type="range" min="-300" max="2800" value="1000"></label>
@@ -362,25 +409,25 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
   <button id="pInfFull"><b>Informe completo</b><small>4 por fila + 3D frontal + radiografías · ⇧⌘P</small></button>
   <hr>
   <button id="pAdjRx"><b>+ Adjuntar radiografía externa…</b><small>Periapicales o panorámica 2D (se guardan en el caso)</small></button>
-  <button id="pEnvNube"><b>Enviar caso a la nube (Drive)</b><small>Guarda en «Escáneres a Nube» para subida diaria 20:00</small></button>
+  <button id="pEnvNube"><b>Guardar copia para la nube</b><small>Copia el caso a tu carpeta local sincronizada con Drive</small></button>
  </div>
  <div id="popDrive" class="pop pop-menu" hidden>
   <button id="dExplorar"><b>Explorar archivos en Google Drive</b><small>Ver carpetas, .o3d, .oim y .zip / .rar de pacientes</small></button>
   <hr>
-  <button id="dSubirOim"><b>Subir caso actual (.o3d) a Drive</b><small>Sube directo a Mac/Escáneres/&lt;Paciente&gt;</small></button>
+  <button id="dSubirOim"><b>Subir caso actual (.o3d) a Drive</b><small>Sube directo a tu carpeta de Drive/&lt;Paciente&gt;</small></button>
   <button id="dSubirDcm"><b>Subir como DICOM (.zip) a Drive</b><small>Exporta serie DICOM estándar y la sube a Drive</small></button>
   <hr>
-  <button id="dConfig"><b>Conectar / Cambiar carpeta de Drive…</b><small id="dCarpHint">Carpeta: Mac/Escáneres</small></button>
+  <button id="dConfig"><b>Conectar / Cambiar carpeta de Drive…</b><small id="dCarpHint">Carpeta: Scan3D/Escáneres</small></button>
  </div>
  <div id="tip" role="tooltip" hidden></div>
  <div id="main">
   <div id="area"><div id="grid">
-   <div class="pane" data-vw="axial"><span class="t">Axial</span><button class="mv-btn" data-mv="axial" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="A" title="Capturar corte Axial"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slA" min="0" max="1" value="0" title="Desplazar corte Axial (Z)"></div><span class="i" id="iA"></span><canvas id="cA"></canvas></div>
-   <div class="pane" data-vw="pano"><span class="t">Panorámica</span><button class="mv-btn" data-mv="pano" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="P" title="Capturar Panorámica"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slP" min="0" max="1" value="0" title="Recorrer Panorámica (arcada)"></div><span class="i" id="iP"></span><canvas id="cP"></canvas></div>
-   <div class="pane" data-vw="tx"><span class="t">Transversal</span><button class="mv-btn" data-mv="tx" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="X" title="Capturar corte Transversal"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slX" min="0" max="1" value="0" title="Recorrer arcada (Transversal)"></div><span class="i" id="iX"></span><canvas id="cX"></canvas></div>
-   <div class="pane" data-vw="cor"><span class="t">Coronal</span><button class="mv-btn" data-mv="cor" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="C" title="Capturar corte Coronal"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slC" min="0" max="1" value="0" title="Desplazar corte Coronal (Y)"></div><span class="i" id="iC"></span><canvas id="cC"></canvas></div>
-   <div class="pane" data-vw="sag"><span class="t">Sagital</span><button class="mv-btn" data-mv="sag" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="S" title="Capturar corte Sagital"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slS" min="0" max="1" value="0" title="Desplazar corte Sagital (X)"></div><span class="i" id="iS"></span><canvas id="cS"></canvas></div>
-   <div class="pane p3" data-vw="3d"><span class="t">Vista 3D</span><button class="mv-btn" data-mv="3d" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="T" title="Capturar Vista 3D"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><span class="i">arrastre para girar</span><canvas id="cT"></canvas><div class="p3-hud" id="p3Hud"><div class="seg"><button type="button" class="on" data-v3e="hueso">Hueso</button><button type="button" data-v3e="rx">Rayos X</button><button type="button" data-v3e="trans">Translúcido</button><button type="button" data-v3e="mip">MIP</button></div><label>Densidad <input type="range" id="p3t" min="-200" max="2200" step="25" value="400"></label><label id="p3OpWrap" style="display:none;margin-left:4px">Opacidad <input type="range" id="p3op" min="10" max="100" step="5" value="55"></label></div></div>
+   <div class="pane" data-vw="axial"><span class="t">Axial</span><button class="mv-btn" data-mv="axial" data-tip="Mover esta ventana a otro lugar" title="Mover esta ventana de lugar">⇄</button><button class="exp-btn" data-exp="axial" data-tip="Ampliar al tamaño máximo" title="Ampliar al tamaño máximo">⤢</button><button class="cam" data-v="A" data-tip="Guardar captura de este corte" title="Capturar corte Axial"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slA" min="0" max="1" value="0" title="Desplazar corte Axial (Z)"></div><span class="i" id="iA"></span><canvas id="cA"></canvas></div>
+   <div class="pane" data-vw="pano"><span class="t">Panorámica</span><button class="mv-btn" data-mv="pano" data-tip="Mover esta ventana a otro lugar" title="Mover esta ventana de lugar">⇄</button><button class="exp-btn" data-exp="pano" data-tip="Ampliar al tamaño máximo" title="Ampliar al tamaño máximo">⤢</button><button class="cam" data-v="P" data-tip="Guardar captura de la Panorámica" title="Capturar Panorámica"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slP" min="0" max="1" value="0" title="Recorrer Panorámica (arcada)"></div><span class="i" id="iP"></span><canvas id="cP"></canvas></div>
+   <div class="pane" data-vw="tx"><span class="t">Transversal</span><button class="mv-btn" data-mv="tx" data-tip="Mover esta ventana a otro lugar" title="Mover esta ventana de lugar">⇄</button><button class="exp-btn" data-exp="tx" data-tip="Ampliar al tamaño máximo" title="Ampliar al tamaño máximo">⤢</button><button class="cam" data-v="X" data-tip="Guardar captura del corte Transversal" title="Capturar corte Transversal"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slX" min="0" max="1" value="0" title="Recorrer arcada (Transversal)"></div><span class="i" id="iX"></span><canvas id="cX"></canvas></div>
+   <div class="pane" data-vw="cor"><span class="t">Coronal</span><button class="mv-btn" data-mv="cor" data-tip="Mover esta ventana a otro lugar" title="Mover esta ventana de lugar">⇄</button><button class="exp-btn" data-exp="cor" data-tip="Ampliar al tamaño máximo" title="Ampliar al tamaño máximo">⤢</button><button class="cam" data-v="C" data-tip="Guardar captura del corte Coronal" title="Capturar corte Coronal"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slC" min="0" max="1" value="0" title="Desplazar corte Coronal (Y)"></div><span class="i" id="iC"></span><canvas id="cC"></canvas></div>
+   <div class="pane" data-vw="sag"><span class="t">Sagital</span><button class="mv-btn" data-mv="sag" data-tip="Mover esta ventana a otro lugar" title="Mover esta ventana de lugar">⇄</button><button class="exp-btn" data-exp="sag" data-tip="Ampliar al tamaño máximo" title="Ampliar al tamaño máximo">⤢</button><button class="cam" data-v="S" data-tip="Guardar captura del corte Sagital" title="Capturar corte Sagital"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slS" min="0" max="1" value="0" title="Desplazar corte Sagital (X)"></div><span class="i" id="iS"></span><canvas id="cS"></canvas></div>
+   <div class="pane p3" data-vw="3d"><span class="t">Vista 3D</span><button class="mv-btn" data-mv="3d" data-tip="Mover esta ventana a otro lugar" title="Mover esta ventana de lugar">⇄</button><button class="exp-btn" data-exp="3d" data-tip="Ampliar al tamaño máximo" title="Ampliar al tamaño máximo">⤢</button><button class="cam" data-v="T" data-tip="Guardar captura de la Vista 3D" title="Capturar Vista 3D"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><span class="i">arrastre para girar</span><canvas id="cT"></canvas><div class="p3-hud" id="p3Hud"><div class="seg"><button type="button" class="on" data-v3e="hueso">Hueso</button><button type="button" data-v3e="rx">Rayos X</button><button type="button" data-v3e="trans">Translúcido</button><button type="button" data-v3e="mip">Brillo máx.</button></div><label>Nivel hueso <input type="range" id="p3t" min="-200" max="2200" step="25" value="400"></label><label id="p3OpWrap" style="display:none;margin-left:4px">Opacidad <input type="range" id="p3op" min="10" max="100" step="5" value="55"></label></div></div>
   </div><div id="tomas"></div></div>
   <aside id="side" class="off">
    <div id="tabs"><button data-t="tomas">Tomas</button><button data-t="med">Medidas</button><button data-t="imp">Implantes</button><button data-t="notas">Apuntes</button></div>
@@ -415,34 +462,44 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
  <div class="row" style="margin-top:16px"><button id="drvDlgNo">Cancelar</button><button id="drvDlgOk" class="pri">Aceptar</button></div>
 </div></div>
 <datalist id="hall"><option value="Lesión periapical"><option value="Caries"><option value="Fractura radicular"><option value="Fractura coronaria"><option value="Reabsorción radicular"><option value="Pérdida ósea"><option value="Diente retenido / impactado"><option value="Diente supernumerario"><option value="Quiste / lesión radiolúcida"><option value="Engrosamiento mucoso del seno"><option value="Tratamiento de conducto"><option value="Restauración / corona"><option value="Implante"><option value="Defecto óseo"><option value="Conducto dentario"><option value="Agujero mentoniano"><option value="Otro hallazgo"></datalist>
-<div id="ayuda" class="off"><div class="mbox" style="width:560px">
- <h3>Atajos de teclado</h3>
- <div class="atajos">
-  <div><b>H</b><span>Mano: mover la imagen</span></div><div><b>R</b><span>Regla</span></div><div><b>A</b><span>Ángulo</span></div><div><b>P</b><span>Área</span></div><div><b>F</b><span>Hallazgo con flecha</span></div>
-  <div><b>I</b><span>Implante</span></div><div><b>C</b><span>Corona</span></div><div><b>N</b><span>Nervio dentario</span></div><div><b>Enter</b><span>Cerrar el área</span></div><div><b>Esc</b><span>Cancelar herramienta o soltar selección</span></div>
-  <div><b>Supr</b><span>Borrar la pieza elegida (implante o corona)</span></div><div><b>0</b><span>Zoom 1×</span></div><div><b>⌘ Z</b><span>Deshacer</span></div><div><b>⇧ ⌘ Z</b><span>Rehacer</span></div>
-  <div><b>⌘ O</b><span>Abrir carpeta DICOM</span></div><div><b>⇧ ⌘ O</b><span>Abrir caso guardado</span></div><div><b>⌘ S</b><span>Guardar caso</span></div><div><b>⌘ E</b><span>Exportar DICOM (.zip)</span></div><div><b>⌘ P</b><span>Exportar informe estándar</span></div><div><b>⇧ ⌘ P</b><span>Informe completo (4 por fila)</span></div>
-  <div><b>⌘ /</b><span>Esta ayuda</span></div><div><b>Rueda</b><span>Cambiar de corte (⇧ = de 10 en 10)</span></div><div><b>⌘ + rueda</b><span>Zoom en el cursor</span></div><div><b>Clic derecho + arrastrar</b><span>Mover la imagen con zoom</span></div>
+<div id="ayuda" class="off"><div class="mbox" style="width:600px">
+ <h3>Ayuda de Scan 3D</h3>
+ <div class="ay-tabs"><button type="button" id="ayTabG" class="on">Guía rápida (4 pasos)</button><button type="button" id="ayTabA">Atajos de teclado</button></div>
+ <div id="ayGuia">
+  <div class="ay-grid">
+   <div class="ay-step"><b>1. Mover cortes y zoom</b><p>Usa la <b>rueda del ratón</b> o la barra vertical derecha para avanzar cortes. Para acercar usa <b>⌘ + rueda</b>, y para desplazar la imagen ampliada arrastra con <b>clic derecho</b> (o dos dedos).</p></div>
+   <div class="ay-step"><b>2. Ordenar tus ventanas</b><p>En la esquina de cada vista: <b>⇄</b> cambia esa ventana de lugar, <b>⤢</b> la amplía al máximo y <b>📷</b> guarda una foto. También puedes arrastrar el borde entre ventanas para ensancharlas.</p></div>
+   <div class="ay-step"><b>3. Medir y poner implantes</b><p>Pulsa <b>Regla</b> y haz clic inicio/fin para medir en mm. Pulsa <b>Implante</b> y haz clic sobre el hueso; luego arrastra el cuerpo para moverlo o los puntos azul/blanco para inclinarlo.</p></div>
+   <div class="ay-step"><b>4. Guardar e imprimir</b><p>Usa <b>Guardar</b> para crear un archivo <b>.o3d</b> que abre al instante la próxima vez con todo tu trabajo. En <b>Informe</b> generas el PDF listo para el paciente o laboratorio.</p></div>
+  </div>
  </div>
- <p style="color:var(--mut)">Clic sobre un implante o una corona lo selecciona; arrastrando se mueve esa pieza sola.</p>
- <div class="row" style="margin-top:12px"><span id="verTxt" style="color:var(--mut);flex:1"></span><button id="bBuscarAct">Buscar actualizaciones</button><button id="ayCerrar" class="pri">Cerrar</button></div>
+ <div id="ayAtajos" style="display:none">
+  <div class="atajos">
+   <div><b>H</b><span>Mano: mover la imagen</span></div><div><b>R</b><span>Regla</span></div><div><b>A</b><span>Ángulo</span></div><div><b>P</b><span>Área</span></div><div><b>F</b><span>Hallazgo con flecha</span></div>
+   <div><b>I</b><span>Implante</span></div><div><b>C</b><span>Corona</span></div><div><b>N</b><span>Nervio dentario</span></div><div><b>Enter</b><span>Cerrar el área</span></div><div><b>Esc</b><span>Cancelar o volver de vista ampliada</span></div>
+   <div><b>Supr</b><span>Borrar la pieza elegida</span></div><div><b>0</b><span>Zoom 1×</span></div><div><b>⌘ Z</b><span>Deshacer</span></div><div><b>⇧ ⌘ Z</b><span>Rehacer</span></div>
+   <div><b>⌘ O</b><span>Abrir escáner</span></div><div><b>⇧ ⌘ O</b><span>Abrir caso guardado</span></div><div><b>⌘ S</b><span>Guardar caso</span></div><div><b>⌘ E</b><span>Exportar DICOM (.zip)</span></div><div><b>⌘ P</b><span>Informe estándar</span></div><div><b>⇧ ⌘ P</b><span>Informe completo</span></div>
+   <div><b>⌘ /</b><span>Esta ayuda</span></div><div><b>Rueda</b><span>Cambiar de corte (⇧ = de 10 en 10)</span></div><div><b>⌘ + rueda</b><span>Zoom en el cursor</span></div><div><b>Clic derecho + arrastrar</b><span>Mover la imagen con zoom</span></div>
+  </div>
+ </div>
+ <div class="row" style="margin-top:14px"><span id="verTxt" style="color:var(--mut);flex:1"></span><button id="bBuscarAct">Buscar actualizaciones</button><button id="ayCerrar" class="pri">Cerrar</button></div>
 </div></div>
 <div class="v3" id="v3"><div class="bar"><b>Vista 3D</b>
   <button data-p="0,0">Frente</button><button data-p="1.571,0">Lateral der.</button><button data-p="-1.571,0">Lateral izq.</button><button data-p="3.1416,0">Atrás</button><button data-p="0,1.5708">Arriba</button>
-  <label>Estilo 3D <select id="v3est"><option value="hueso">Hueso (sólido)</option><option value="rx">Rayos X (RX)</option><option value="trans">Translúcido (Hueso + Dientes)</option><option value="mip">MIP (Máxima intensidad)</option></select></label>
-  <label>Densidad / Umbral <input type="range" id="v3t" min="-200" max="2200" step="25" value="400" style="width:120px"></label>
+  <label>Estilo 3D <select id="v3est"><option value="hueso">Hueso (sólido)</option><option value="rx">Rayos X (RX)</option><option value="trans">Translúcido (Hueso + Dientes)</option><option value="mip">Brillo máximo</option></select></label>
+  <label>Nivel de hueso <input type="range" id="v3t" min="-200" max="2200" step="25" value="400" style="width:120px"></label>
   <label id="v3opWrap" style="display:none">Opacidad hueso <input type="range" id="v3op" min="10" max="100" step="5" value="55" style="width:95px"></label>
   <label>Calidad 3D <select id="v3cal"><option value="auto">Auto</option><option value="alto">Alto</option><option value="medio">Medio</option><option value="bajo">Bajo</option></select></label>
   <label>Mostrar <select id="v3m"><option value="t">Todo</option><option value="c">Dientes en color</option><option value="d">Solo dientes</option><option value="s">Hueso sin dientes</option></select></label>
-  <label>Densidad de dientes <input type="range" id="v3d" min="800" max="2600" step="50" value="1300" style="width:110px"></label>
-  <label>Cortar abajo <input type="range" id="v3a" min="0" max="95" value="0" style="width:100px"></label>
+  <label>Nivel de dientes <input type="range" id="v3d" min="800" max="2600" step="50" value="1300" style="width:110px"></label>
+  <label>Cortar base <input type="range" id="v3a" min="0" max="95" value="0" style="width:100px"></label>
   <label>Cortar arriba <input type="range" id="v3b" min="5" max="100" value="100" style="width:100px"></label>
-  <label><input type="checkbox" id="v3s" checked> Incluir implantes y nervio</label><button id="v3e">Exportar STL</button><button id="v3c" class="pri">Capturar</button><button id="v3x">Cerrar</button><span id="v3i" style="color:var(--mut);font-size:12px">Arrastra para girar · rueda para acercar</span></div>
+  <label><input type="checkbox" id="v3s" checked> Incluir implantes y nervio</label><button id="v3e">Exportar 3D (STL)</button><button id="v3c" class="pri">Capturar</button><button id="v3x">Cerrar</button><span id="v3i" style="color:var(--mut);font-size:12px">Arrastra para girar · rueda para acercar</span></div>
   <div class="lienzo"><canvas id="c3"></canvas></div></div>
-<div class="v3" id="cmpv"><div class="bar"><b>Comparar tomas</b>
-  <button id="cmD">Cargar toma B (DICOM, .zip o .rar)…</button><button id="cmO">Cargar toma B (caso .oim)…</button>
+<div class="v3" id="cmpv"><div class="bar"><b>Comparar escáneres</b>
+  <button id="cmD">Cargar escáner B (carpeta, .zip o .rar)…</button><button id="cmO">Cargar caso guardado B…</button>
   <label>Modo <select id="cmM"><option value="s">Lado a lado</option><option value="o">Superpuesto (A rojo · B cian)</option><option value="d">Diferencia</option></select></label>
-  <button id="cmA">Alinear por centro de masa</button>
+  <button id="cmA">Alinear automáticamente</button>
   <label>Mover B (mm) X <input type="range" id="cmx" min="-60" max="60" value="0" style="width:90px"></label><label>Y <input type="range" id="cmy" min="-60" max="60" value="0" style="width:90px"></label><label>Z <input type="range" id="cmz" min="-60" max="60" value="0" style="width:90px"></label>
   <button id="cmX">Cerrar</button><span id="cmI" style="color:var(--mut);font-size:12px"></span></div>
   <div class="cmg" id="cmg"></div></div>
@@ -724,6 +781,10 @@ addEventListener('mouseup',()=>{
   }
   if(dragImp){dragImp=null;touch();panelImp();}
   if(GZ.drag){GZ.drag=null;touch();panelImp();render();}
+  if(rul&&rul.t==='len'&&rul.pts.length===1&&rul.cur&&Math.hypot(rul.cur[0]-rul.pts[0][0],rul.cur[1]-rul.pts[0][1])>=8){
+    const v=rul.v,m={id:uid(),v,k:keyOf(v),a:rul.pts[0],b:rul.cur.slice()};
+    rul=null;MEAS.push(m);touch();panel();R[v]();
+  }
 });
 function bind(v,onClick,onWheel){
   const cv=$(CV[v]);let down=false;
@@ -772,13 +833,13 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
   else if(k==='escape'){rul=null;if(tracing){trazarOff();render();return;}if(tool)setTool(tool);else{selImp=null;panelImp();render();}}
   else if((k==='delete'||k==='backspace')&&selImp&&!tool){const i=IMP.find(k=>k.id===selImp);if(i&&i.corona&&tI(i)){if(selPart==='c')i.corona=false;else i.imp=false;selPart=tI(i)?'i':'c';}else{IMP=IMP.filter(k=>k!==i);selImp=null;}touch();panelImp();render();}});
 addEventListener('keyup',e=>{if(e.code==='Space'){spacePan=false;$('main').classList.toggle('pan',tool==='pan');}});
-function setTool(t){tool=tool===t?null:t;rul=null;for(const[id,n]of[['bRuler','len'],['bAng','ang'],['bArr','arr'],['bImp','imp'],['bCor','cor'],['bNer','ner'],['bEva','eva'],['bPol','pol'],['bPan','pan']])$(id).classList.toggle('on',tool===n);$('main').classList.toggle('ruler',!!tool&&tool!=='pan');$('main').classList.toggle('pan',tool==='pan'||spacePan);render();}
-$('bPan').onclick=()=>setTool('pan');$('bRuler').onclick=()=>setTool('len');$('bAng').onclick=()=>setTool('ang');$('bArr').onclick=()=>setTool('arr');$('bImp').onclick=()=>setTool('imp');$('bCor').onclick=()=>setTool('cor');$('bNer').onclick=()=>setTool('ner');$('bEva').onclick=()=>setTool('eva');$('bPol').onclick=()=>setTool('pol');$('bZoom').onclick=zoomReset;
-$('bAuto').onclick=()=>{if(!M||!M.auto||!M.auto.length)return toast('No se detectó la arcada: usa «Dibujar»');tracing=false;$('bTrace').classList.remove('on');pts=M.auto.map(p=>p.slice());Z=M.zAuto;buildCurve();if(!curve)return toast('No se detectó la arcada: usa «Dibujar»');goAi(Math.floor(curve.len/2));touch();panel();render();};
+function setTool(t){tool=tool===t?null:t;rul=null;for(const[id,n]of[['bRuler','len'],['bAng','ang'],['bArr','arr'],['bImp','imp'],['bCor','cor'],['bNer','ner'],['bEva','eva'],['bPol','pol'],['bPan','pan']])$(id).classList.toggle('on',tool===n);if($('bMedMas'))$('bMedMas').classList.toggle('on',['ang','pol','arr','eva'].includes(tool));$('main').classList.toggle('ruler',!!tool&&tool!=='pan');$('main').classList.toggle('pan',tool==='pan'||spacePan);render();}
+$('bPan').onclick=()=>setTool('pan');$('bRuler').onclick=()=>setTool('len');$('bAng').onclick=()=>{if(window._cierraPopMed)_cierraPopMed();setTool('ang');};$('bArr').onclick=()=>{if(window._cierraPopMed)_cierraPopMed();setTool('arr');};$('bImp').onclick=()=>setTool('imp');$('bCor').onclick=()=>setTool('cor');$('bNer').onclick=()=>setTool('ner');$('bEva').onclick=()=>{if(window._cierraPopMed)_cierraPopMed();setTool('eva');};$('bPol').onclick=()=>{if(window._cierraPopMed)_cierraPopMed();setTool('pol');};$('bZoom').onclick=zoomReset;
+$('bAuto').onclick=()=>{if(!M||!M.auto||!M.auto.length)return toast('No se detectó la arcada: usa «Dibujar»');tracing=false;$('bTrace').classList.remove('on');$('bUndo').classList.remove('vis');pts=M.auto.map(p=>p.slice());Z=M.zAuto;buildCurve();if(!curve)return toast('No se detectó la arcada: usa «Dibujar»');goAi(Math.floor(curve.len/2));touch();panel();render();};
 // «Dibujar» ya no borra la arcada al activarse: la arcada anterior se queda hasta el primer clic y se recupera si se cancela con menos de 2 puntos
 let trazPrev=null,trazNueva=false,trazZlo;
-function trazarOff(){if(!tracing)return;tracing=false;trazNueva=false;$('bTrace').classList.remove('on');if(trazPrev&&pts.length<2){pts=trazPrev;buildCurve(true,trazZlo);}trazPrev=null;}
-$('bTrace').onclick=()=>{if(tracing){trazarOff();render();return;}tracing=true;trazNueva=true;trazPrev=pts.map(q=>q.slice());trazZlo=curve?zLo:undefined;$('bTrace').classList.add('on');render();};
+function trazarOff(){if(!tracing)return;tracing=false;trazNueva=false;$('bTrace').classList.remove('on');$('bUndo').classList.remove('vis');if(trazPrev&&pts.length<2){pts=trazPrev;buildCurve(true,trazZlo);}trazPrev=null;}
+$('bTrace').onclick=()=>{if(tracing){trazarOff();render();return;}tracing=true;trazNueva=true;trazPrev=pts.map(q=>q.slice());trazZlo=curve?zLo:undefined;$('bTrace').classList.add('on');$('bUndo').classList.add('vis');render();};
 $('bUndo').onclick=()=>{if(!tracing)return toast('Activa «Dibujar» para quitar puntos de la arcada. Para deshacer lo último usa ⌘Z.',4000);if(!pts.length||trazNueva)return;pts.pop();buildCurve();touch();panel();render();};
 $('pre').onchange=e=>{const[l,w]=e.target.value.split(',').map(Number);L=l;W=w;$('lvl').value=l;$('wid').value=w;render();};
 $('lvl').oninput=e=>{L=+e.target.value;render();};$('wid').oninput=e=>{W=+e.target.value;render();};
@@ -904,12 +965,25 @@ function dibCorona(c,q0,cu,qp,w,h,dc,n,sel,hp){ // cu: de la base a la punta; qp
   c.restore();
 }
 function lblP(c,t,x,y,fs,col){c.font='600 '+fs+'px -apple-system,sans-serif';c.textAlign='center';c.fillStyle=col;c.fillText(t,x,y);}
+function distPlanoSeg(v,A,B){ // distancia mínima en vóxeles del plano actual al segmento 3D [A,B]
+  if(v==='P'||v==='A')return 0;
+  let sA=0,sB=0;
+  if(v==='C'){sA=A[1]-Y;sB=B[1]-Y;}
+  else if(v==='S'){sA=A[0]-X;sB=B[0]-X;}
+  else if(v==='X'){if(!curve)return 1e9;const t=tanEn(ai);sA=(A[0]-curve.x[ai])*t[0]+(A[1]-curve.y[ai])*t[1];sB=(B[0]-curve.x[ai])*t[0]+(B[1]-curve.y[ai])*t[1];}
+  return(sA*sB<=0)?0:Math.min(Math.abs(sA),Math.abs(sB));
+}
 function dibujaImpL(c,v,i,fs0,w){
   const hp=pxv(v,1),fs=pxv(v,11);
   const d=dimsDe(i),e=ejeImp(i),H=[i.x,i.y,i.z],Lp=mm(i.L),Hc=mm(d.h),at=k=>[H[0]+e[0]*k,H[1]+e[1]*k,H[2]+e[2]*k];
-  const o=crn(i),ec=ejeImp(o),q0=a2(v,[o.x,o.y,o.z]),pc=a2(v,[o.x-ec[0]*Hc,o.y-ec[1]*Hc,o.z-ec[2]*Hc]),p0=a2(v,H),p1=a2(v,at(Lp)),r=mm(i.d/2),sel=selImp===i.id&&selPart!=='c',selC=selImp===i.id&&selPart==='c';
-  let dist=0;if(v==='C')dist=Math.abs(i.y-Y);else if(v==='S')dist=Math.abs(i.x-X);else if(v==='X'){const t=tanEn(ai);dist=Math.abs((i.x-curve.x[ai])*t[0]+(i.y-curve.y[ai])*t[1]);}
-  c.save();c.globalAlpha=dist<=r*1.3?1:0.3;
+  const Aend=at(Lp),o=crn(i),ec=ejeImp(o),C0=[o.x,o.y,o.z],C1=[o.x-ec[0]*Hc,o.y-ec[1]*Hc,o.z-ec[2]*Hc];
+  const r=mm(i.d/2),rVis=r+mm(1.2);
+  let dist=1e9;
+  if(tI(i))dist=Math.min(dist,distPlanoSeg(v,H,Aend));
+  if(i.corona)dist=Math.min(dist,distPlanoSeg(v,C0,C1));
+  if(v!=='P'&&dist>rVis)return; // fuera de este corte: no mostrar implantes fantasma
+  const q0=a2(v,C0),pc=a2(v,C1),p0=a2(v,H),p1=a2(v,Aend),sel=selImp===i.id&&selPart!=='c',selC=selImp===i.id&&selPart==='c';
+  c.save();c.globalAlpha=dist<=r?1:0.45;
   const lw=Math.max(1,r/6),dx=p1[0]-p0[0],dy=p1[1]-p0[1],len=Math.hypot(dx,dy),dc=Math.hypot(pc[0]-q0[0],pc[1]-q0[1]);
   const corona=()=>{ // anatómica y translúcida; va después del implante para que se vea el pilar a través
     if(!i.corona||dc<=2)return;const cx=(pc[0]-q0[0])/dc,cy=(pc[1]-q0[1])/dc,wc=mm(v==='P'?d.md/2:v==='X'?d.bl/2:v==='C'?Math.hypot(d.md/2*Math.abs(i.tx),d.bl/2*Math.abs(i.nx)):Math.hypot(d.md/2*Math.abs(i.ty),d.bl/2*Math.abs(i.ny))),wmm=2*wc/mm(1);
@@ -1087,66 +1161,142 @@ function v3Bloques(){
       for(let x=0;x<nx;x++){const v=vol[yo+x],bi=yb+(x>>3);if(v>max[bi])max[bi]=v;}}}
   return V3B={vol,bx,by,bz,max};
 }
-function dibImp3D(g,i,pr,k){
-  const e=ejeImp(i),d=dimsDe(i),A=[i.x,i.y,i.z],B=[i.x+e[0]*mm(i.L),i.y+e[1]*mm(i.L),i.z+e[2]*mm(i.L)],o=crn(i),ec=ejeImp(o),Cc=[o.x-ec[0]*mm(d.h),o.y-ec[1]*mm(d.h),o.z-ec[2]*mm(d.h)];
-  const pA=pr(A),pB=pr(B),pC0=pr([o.x,o.y,o.z]),pC1=pr(Cc),sel=selImp===i.id;
-  if(tI(i)){
-    const dx=pB[0]-pA[0],dy=pB[1]-pA[1],len=Math.hypot(dx,dy),rPx=Math.max(2.6,mm(i.d/2)*k),rAp=rPx*0.76;
-    g.save();
-    if(len>=2){
-      const ux=dx/len,uy=dy/len,nx0=-uy,ny0=ux,neck=Math.min(len*0.22,rPx*0.9);
-      const gr=g.createLinearGradient(pA[0]-nx0*rPx,pA[1]-ny0*rPx,pA[0]+nx0*rPx,pA[1]+ny0*rPx);
-      gr.addColorStop(0,'#3b4b5e');gr.addColorStop(0.28,'#e2eefb');gr.addColorStop(0.55,'#9db4cb');gr.addColorStop(1,'#324254');
-      // Cuerpo cónico metálico de titanio
-      g.beginPath();
-      g.moveTo(pA[0]-nx0*rPx,pA[1]-ny0*rPx);g.lineTo(pA[0]+nx0*rPx,pA[1]+ny0*rPx);
-      g.lineTo(pA[0]+ux*neck+nx0*rPx,pA[1]+uy*neck+ny0*rPx);
-      g.lineTo(pB[0]-ux*rAp*0.5+nx0*rAp,pB[1]-uy*rAp*0.5+ny0*rAp);
-      g.quadraticCurveTo(pB[0],pB[1],pB[0]-ux*rAp*0.5-nx0*rAp,pB[1]-uy*rAp*0.5-ny0*rAp);
-      g.lineTo(pA[0]+ux*neck-nx0*rPx,pA[1]+uy*neck-ny0*rPx);g.closePath();
-      g.fillStyle=gr;g.fill();
-      g.strokeStyle=sel?'#4aa8ff':'#d7e5f5';g.lineWidth=sel?1.8:0.95;g.stroke();
-      // Roscas helicoidales proporcionales al largo
-      const nRos=Math.max(3,Math.min(11,Math.round(i.L*0.75)));
-      g.strokeStyle='rgba(30,44,58,.72)';g.lineWidth=Math.max(0.8,rPx*0.14);
-      for(let r_=1;r_<nRos;r_++){
-        const t=neck/len+(1-neck/len)*r_/(nRos+0.5),rr=rPx-(rPx-rAp)*t,cx=pA[0]+dx*t,cy=pA[1]+dy*t;
-        g.beginPath();g.moveTo(cx-nx0*rr,cy-ny0*rr);g.lineTo(cx+nx0*rr+ux*rPx*0.18,cy+ny0*rr+uy*rPx*0.18);g.stroke();
+function hitCone3D(Ox,Oy,Oz,Fx,Fy,Fz,Ax,Ay,Az,Ex,Ey,Ez,h0,h1,r0,r1){
+  // Intersección exacta rayo (O + t*F) con cono truncado a lo largo de E en [h0, h1] con radios r0..r1
+  const dx=Ox-Ax,dy=Oy-Ay,dz=Oz-Az;
+  const dE=dx*Ex+dy*Ey+dz*Ez,fE=Fx*Ex+Fy*Ey+Fz*Ez;
+  const dpx=dx-dE*Ex,dpy=dy-dE*Ey,dpz=dz-dE*Ez;
+  const fpx=Fx-fE*Ex,fpy=Fy-fE*Ey,fpz=Fz-fE*Ez;
+  const s=(r1-r0)/Math.max(1e-6,h1-h0);
+  const ra=r0+s*(dE-h0),rb=s*fE;
+  const qa=fpx*fpx+fpy*fpy+fpz*fpz-rb*rb;
+  const qb=2*(dpx*fpx+dpy*fpy+dpz*fpz-ra*rb);
+  const qc=dpx*dpx+dpy*dpy+dpz*dpz-ra*ra;
+  let bestT=1e9,bestH=0,nx_=0,ny_=0,nz_=0,cap=0;
+  const disc=qb*qb-4*qa*qc;
+  if(disc>=0&&Math.abs(qa)>1e-8){
+    const sq=Math.sqrt(disc),inv2=0.5/qa;
+    for(const t of[(-qb-sq)*inv2,(-qb+sq)*inv2]){
+      if(t>0.1&&t<bestT){
+        const h=dE+t*fE;
+        if(h>=h0&&h<=h1){
+          const px=dx+t*Fx-h*Ex,py=dy+t*Fy-h*Ey,pz=dz+t*Fz-h*Ez;
+          const R=Math.max(1e-5,r0+s*(h-h0));
+          const vx=px/R-s*Ex,vy=py/R-s*Ey,vz=pz/R-s*Ez;
+          const m=Math.hypot(vx,vy,vz)||1;
+          bestT=t;bestH=h;nx_=vx/m;ny_=vy/m;nz_=vz/m;cap=0;
+        }
       }
-      // Plataforma elíptica y pilar protésico
-      const cosA=Math.max(0.25,Math.min(1,1-len/Math.max(1,mm(i.L)*k)*0.65));
-      g.beginPath();g.ellipse(pA[0],pA[1],rPx,rPx*cosA,Math.atan2(ny0,nx0),0,7);
-      g.fillStyle='#dce8f6';g.fill();g.strokeStyle=sel?'#4aa8ff':'#7e95ad';g.lineWidth=1;g.stroke();
-      const ph=Math.min(len*0.28,rPx*1.3),pxA=pA[0]-ux*ph,pyA=pA[1]-uy*ph;
-      g.beginPath();g.moveTo(pA[0]-nx0*rPx*0.58,pA[1]-ny0*rPx*0.58);g.lineTo(pxA-nx0*rPx*0.42,pyA-ny0*rPx*0.42);
-      g.lineTo(pxA+nx0*rPx*0.42,pyA+ny0*rPx*0.42);g.lineTo(pA[0]+nx0*rPx*0.58,pA[1]+ny0*rPx*0.58);g.closePath();
-      g.fillStyle=gr;g.fill();g.strokeStyle='rgba(235,244,255,.7)';g.lineWidth=0.8;g.stroke();
-    }else{
-      const gr=g.createRadialGradient(pA[0]-rPx*0.3,pA[1]-rPx*0.3,rPx*0.1,pA[0],pA[1],rPx);
-      gr.addColorStop(0,'#f0f6fc');gr.addColorStop(0.55,'#9db4cb');gr.addColorStop(1,'#3b4b5e');
-      g.beginPath();g.arc(pA[0],pA[1],rPx,0,7);g.fillStyle=gr;g.fill();
-      g.strokeStyle=sel?'#4aa8ff':'#d7e5f5';g.lineWidth=sel?2:1;g.stroke();
-      g.beginPath();g.arc(pA[0],pA[1],rPx*0.45,0,7);g.strokeStyle='#2d3b4b';g.lineWidth=1;g.stroke();
     }
-    g.restore();
   }
-  if(i.corona){
-    const dx=pC1[0]-pC0[0],dy=pC1[1]-pC0[1],lenC=Math.hypot(dx,dy),wPx=Math.max(4,mm(d.md)*k);
-    g.save();
-    if(lenC>=3){
-      const ux=dx/lenC,uy=dy/lenC,nx0=-uy,ny0=ux;
-      const gr=g.createLinearGradient(pC1[0],pC1[1],pC0[0],pC0[1]);
-      gr.addColorStop(0,'rgba(255,248,230,.82)');gr.addColorStop(1,'rgba(230,198,125,.58)');
-      g.transform(nx0,ny0,-ux,-uy,pC0[0],pC0[1]);
-      const p2=new Path2D(coronaD(wPx,lenC,wPx>=12?3:2));
-      g.fillStyle=gr;g.fill(p2);
-      g.strokeStyle=sel?'#4aa8ff':'rgba(255,234,170,.92)';g.lineWidth=sel?1.8:1.1;g.stroke(p2);
-    }else{
-      g.beginPath();g.ellipse(pC0[0],pC0[1],wPx*0.46,Math.max(3,mm(d.bl)*k*0.44),0,0,7);
-      g.fillStyle='rgba(255,243,210,.7)';g.fill();
-      g.strokeStyle=sel?'#4aa8ff':'rgba(255,231,160,.92)';g.lineWidth=sel?1.8:1.1;g.stroke();
+  if(Math.abs(fE)>1e-6){
+    const tA=(h0-dE)/fE;
+    if(tA>0.1&&tA<bestT){
+      const px=dx+tA*Fx-h0*Ex,py=dy+tA*Fy-h0*Ey,pz=dz+tA*Fz-h0*Ez;
+      if(px*px+py*py+pz*pz<=r0*r0){bestT=tA;bestH=h0;nx_=-Ex;ny_=-Ey;nz_=-Ez;cap=1;}
     }
-    g.restore();
+    const tB=(h1-dE)/fE;
+    if(tB>0.1&&tB<bestT){
+      const px=dx+tB*Fx-h1*Ex,py=dy+tB*Fy-h1*Ey,pz=dz+tB*Fz-h1*Ez;
+      if(px*px+py*py+pz*pz<=r1*r1){bestT=tB;bestH=h1;nx_=Ex;ny_=Ey;nz_=Ez;cap=2;}
+    }
+  }
+  if(bestT>=1e8)return null;
+  return{t:bestT,h:bestH,nx:nx_,ny:ny_,nz:nz_,cap};
+}
+function renderImps3D(dt,zBuf,Wp,Cx,Cy,Cz,E,Rd,f,r,u,Lg,est){
+  if(!IMP.length)return;
+  const fx=f[0],fy=f[1],fz=f[2],rx=r[0],ry=r[1],rz=r[2],ux=u[0],uy=u[1],uz=u[2];
+  const pr=P=>{const a=P[0]-Cx,b=P[1]-Cy,c=P[2]-Cz;return[(a*rx+b*ry+c*rz)/(2*E)*Wp+Wp/2,(0.5-(a*ux+b*uy+c*uz)/(2*E))*Wp];};
+  const kPx=Wp/(2*E);
+  const hx=Lg[0]-fx,hy=Lg[1]-fy,hz=Lg[2]-fz,hm=Math.hypot(hx,hy,hz)||1,Hx=hx/hm,Hy=hy/hm,Hz=hz/hm;
+  const solidBone=est==='hueso';
+  const zImp=solidBone?zBuf:new Float32Array(Wp*Wp).fill(1e9);
+  for(const i of IMP){
+    const e=ejeImp(i),sel=selImp===i.id;
+    if(tI(i)){
+      const Lp=mm(i.L),r0=mm(i.d/2),r1=r0*0.76,neck=mm(1.5),ph=mm(2.8),pitch=mm(0.85);
+      const Ax=i.x,Ay=i.y,Az=i.z,Ex=e[0],Ey=e[1],Ez=e[2];
+      // Base ortogonal al eje para el ángulo helicoidal de las roscas 3D
+      let b1x=Math.abs(Ez)<0.9?-Ey:0,b1y=Math.abs(Ez)<0.9?Ex:-Ez,b1z=Math.abs(Ez)<0.9?0:Ey;
+      const b1m=Math.hypot(b1x,b1y,b1z)||1;b1x/=b1m;b1y/=b1m;b1z/=b1m;
+      const b2x=Ey*b1z-Ez*b1y,b2y=Ez*b1x-Ex*b1z,b2z=Ex*b1y-Ey*b1x;
+      const pTop=pr([Ax-Ex*ph,Ay-Ey*ph,Az-Ez*ph]),pBot=pr([Ax+Ex*Lp,Ay+Ey*Lp,Az+Ez*Lp]);
+      const pad=Math.ceil(r0*kPx)+3;
+      const x0=Math.max(0,Math.floor(Math.min(pTop[0],pBot[0])-pad)),x1=Math.min(Wp-1,Math.ceil(Math.max(pTop[0],pBot[0])+pad));
+      const y0=Math.max(0,Math.floor(Math.min(pTop[1],pBot[1])-pad)),y1=Math.min(Wp-1,Math.ceil(Math.max(pTop[1],pBot[1])+pad));
+      for(let py=y0;py<=y1;py++){
+        const sv=(0.5-(py+.5)/Wp)*2*E,ox0=Cx+ux*sv-fx*Rd,oy0=Cy+uy*sv-fy*Rd,oz0=Cz+uz*sv-fz*Rd;
+        for(let px=x0;px<=x1;px++){
+          const sx=((px+.5)/Wp-0.5)*2*E,O0=ox0+rx*sx,O1=oy0+ry*sx,O2=oz0+rz*sx;
+          // 1) Cuerpo roscado + cuello
+          let hit=hitCone3D(O0,O1,O2,fx,fy,fz,Ax,Ay,Az,Ex,Ey,Ez,0,Lp,r0,r1);
+          let part=0;
+          // 2) Pilar protésico cónico (emerge sobre la plataforma)
+          const hPil=hitCone3D(O0,O1,O2,fx,fy,fz,Ax,Ay,Az,Ex,Ey,Ez,-ph,0.2,r0*0.42,r0*0.62);
+          if(hPil&&(!hit||hPil.t<hit.t)){hit=hPil;part=1;}
+          if(!hit)continue;
+          const idx=py*Wp+px;
+          if(hit.t>=zImp[idx])continue;
+          zImp[idx]=hit.t;
+          let nx_=hit.nx,ny_=hit.ny,nz_=hit.nz,groove=1;
+          // Relieve helicoidal 3D real en la pared roscada
+          if(part===0&&!hit.cap&&hit.h>neck&&hit.h<Lp-r1*0.35){
+            const Ppx=O0+fx*hit.t-Ax-hit.h*Ex,Ppy=O1+fy*hit.t-Ay-hit.h*Ey,Ppz=O2+fz*hit.t-Az-hit.h*Ez;
+            const ang=Math.atan2(Ppx*b2x+Ppy*b2y+Ppz*b2z,Ppx*b1x+Ppy*b1y+Ppz*b1z);
+            const phs=(hit.h/pitch)*6.283185+ang;
+            const bump=0.38*Math.cos(phs);
+            nx_+=Ex*bump;ny_+=Ey*bump;nz_+=Ez*bump;
+            const nm=Math.hypot(nx_,ny_,nz_)||1;nx_/=nm;ny_/=nm;nz_/=nm;
+            groove=0.76+0.24*Math.sin(phs);
+          }
+          const ndl=Math.max(0,nx_*Lg[0]+ny_*Lg[1]+nz_*Lg[2]);
+          const ndv=Math.max(0,-(nx_*fx+ny_*fy+nz_*fz));
+          const ndh=Math.max(0,nx_*Hx+ny_*Hy+nz_*Hz);
+          const spec=Math.pow(ndh,26)*0.72,rim=Math.pow(1-ndv,2.4)*0.22;
+          const sh=(0.24+0.72*ndl+0.12*ndv)*groove;
+          // Titanio metálico realista (o azul clínico si seleccionado; pilar con tono champán-titanio)
+          const base=sel?[92,175,255]:part===1?[192,204,218]:(hit.h<=neck?[176,192,208]:[138,158,180]);
+          const cr=Math.min(255,base[0]*sh+245*(spec+rim));
+          const cg=Math.min(255,base[1]*sh+250*(spec+rim));
+          const cb=Math.min(255,base[2]*sh+255*(spec+rim));
+          const o=idx*4;
+          if(solidBone){dt[o]=cr;dt[o+1]=cg;dt[o+2]=cb;}
+          else{const al=est==='rx'?0.82:0.9;dt[o]=dt[o]*(1-al)+cr*al;dt[o+1]=dt[o+1]*(1-al)+cg*al;dt[o+2]=dt[o+2]*(1-al)+cb*al;}
+        }
+      }
+    }
+    if(i.corona){
+      const d=dimsDe(i),oc=crn(i),ec=ejeImp(oc),Hc=mm(d.h),rC=mm(Math.max(d.md,d.bl)*0.48);
+      const Cx0=oc.x-ec[0]*Hc*0.52,Cy0=oc.y-ec[1]*Hc*0.52,Cz0=oc.z-ec[2]*Hc*0.52;
+      const p0=pr([oc.x,oc.y,oc.z]),p1=pr([oc.x-ec[0]*Hc,oc.y-ec[1]*Hc,oc.z-ec[2]*Hc]);
+      const pad=Math.ceil(rC*kPx)+3;
+      const x0=Math.max(0,Math.floor(Math.min(p0[0],p1[0])-pad)),x1=Math.min(Wp-1,Math.ceil(Math.max(p0[0],p1[0])+pad));
+      const y0=Math.max(0,Math.floor(Math.min(p0[1],p1[1])-pad)),y1=Math.min(Wp-1,Math.ceil(Math.max(p0[1],p1[1])+pad));
+      const invR=1/Math.max(1e-5,rC),invH=1/Math.max(1e-5,Hc*0.52);
+      for(let py=y0;py<=y1;py++){
+        const sv=(0.5-(py+.5)/Wp)*2*E,ox0=Cx+ux*sv-fx*Rd,oy0=Cy+uy*sv-fy*Rd,oz0=Cz+uz*sv-fz*Rd;
+        for(let px=x0;px<=x1;px++){
+          const sx=((px+.5)/Wp-0.5)*2*E,dx=ox0+rx*sx-Cx0,dy=oy0+ry*sx-Cy0,dz=oz0+rz*sx-Cz0;
+          // Elipsoide 3D alineado con ec
+          const dE=dx*ec[0]+dy*ec[1]+dz*ec[2],fE=fx*ec[0]+fy*ec[1]+fz*ec[2];
+          const dpx=dx-dE*ec[0],dpy=dy-dE*ec[1],dpz=dz-dE*ec[2];
+          const fpx=fx-fE*ec[0],fpy=fy-fE*ec[1],fpz=fz-fE*ec[2];
+          const qa=(fpx*fpx+fpy*fpy+fpz*fpz)*invR*invR+fE*fE*invH*invH;
+          const qb=2*((dpx*fpx+dpy*fpy+dpz*fpz)*invR*invR+dE*fE*invH*invH);
+          const qc=(dpx*dpx+dpy*dpy+dpz*dpz)*invR*invR+dE*dE*invH*invH-1;
+          const disc=qb*qb-4*qa*qc;if(disc<0||qa<1e-8)continue;
+          const t=(-qb-Math.sqrt(disc))/(2*qa);if(t<=0.1)continue;
+          const idx=py*Wp+px;if(t>=zImp[idx])continue;
+          const hE=dE+t*fE,nx0=(dpx+t*fpx)*invR*invR+ec[0]*hE*invH*invH,ny0=(dpy+t*fpy)*invR*invR+ec[1]*hE*invH*invH,nz0=(dpz+t*fpz)*invR*invR+ec[2]*hE*invH*invH;
+          const nm=Math.hypot(nx0,ny0,nz0)||1,nx_=nx0/nm,ny_=ny0/nm,nz_=nz0/nm;
+          const ndl=Math.max(0,nx_*Lg[0]+ny_*Lg[1]+nz_*Lg[2]),spec=Math.pow(Math.max(0,nx_*Hx+ny_*Hy+nz_*Hz),18)*0.4;
+          const sh=0.32+0.68*ndl,al=0.78,o=idx*4;
+          const cr=Math.min(255,(sel?175:248)*sh+255*spec),cg=Math.min(255,(sel?218:238)*sh+255*spec),cb=Math.min(255,(sel?255:210)*sh+255*spec);
+          dt[o]=dt[o]*(1-al)+cr*al;dt[o+1]=dt[o+1]*(1-al)+cg*al;dt[o+2]=dt[o+2]*(1-al)+cb*al;
+        }
+      }
+    }
   }
 }
 const V3_PERFILES={
@@ -1177,9 +1327,10 @@ function aplicarCalidad3D(modo,guardarCfg){
 }
 function v3Render(Wp){
   if(!vol)return;const tIni=performance.now();const cv=$('c3');
-  if(cv.width!==Wp||cv.height!==Wp){cv.width=Wp;cv.height=Wp;cv._im=null;}
+  if(cv.width!==Wp||cv.height!==Wp){cv.width=Wp;cv.height=Wp;cv._im=null;cv._zb=null;}
   const g=cv.getContext('2d');if(!cv._im)cv._im=g.createImageData(Wp,Wp);
-  const img=cv._im,dt=img.data;dt.fill(0);
+  if(!cv._zb)cv._zb=new Float32Array(Wp*Wp);
+  const img=cv._im,dt=img.data,zBuf=cv._zb;dt.fill(0);zBuf.fill(1e9);
   const {bx,by,max:bMax}=v3Bloques();
   const{f,r,u}=v3Base(),thr=clamp(Math.round((+$('v3t').value+500)/3500*255),1,254),z0=Math.round(nz*(+$('v3a').value)/100),z1=Math.round(nz*(+$('v3b').value)/100)-1;
   const modo=$('v3m').value,est=$('v3est')?$('v3est').value:'hueso',opVal=($('v3op')?+$('v3op').value:55)/100;
@@ -1217,7 +1368,7 @@ function v3Render(Wp){
             if((modo==='d'&&!lb)||(modo==='s'&&lb)){t+=stp;continue;}
             const gx=vol[p-1]-vol[p+1],gy=vol[p-nx]-vol[p+nx],gz=vol[p-area]-vol[p+area],m=Math.hypot(gx,gy,gz)||1;
             const sh=0.22+0.78*Math.max(0,(gx*Lg[0]+gy*Lg[1]+gz*Lg[2])/m),dp=1-(t-t0)*invSpan;
-            const cl=lb&&modo!=='t'?PAL[lb%PAL.length]:[238,228,205];dt[o]=Math.min(255,cl[0]*sh*dp);dt[o+1]=Math.min(255,cl[1]*sh*dp);dt[o+2]=Math.min(255,cl[2]*sh*dp);break;}
+            const cl=lb&&modo!=='t'?PAL[lb%PAL.length]:[238,228,205];dt[o]=Math.min(255,cl[0]*sh*dp);dt[o+1]=Math.min(255,cl[1]*sh*dp);dt[o+2]=Math.min(255,cl[2]*sh*dp);zBuf[py*Wp+px]=t;break;}
           t+=stp;
         }
       }else if(est==='rx'){
@@ -1287,11 +1438,11 @@ function v3Render(Wp){
         if(mx>=thr){const g_=Math.min(255,Math.round((mx-thr)*invRange*255));dt[o]=g_;dt[o+1]=g_;dt[o+2]=g_;}
       }
     }}
+  renderImps3D(dt,zBuf,Wp,Cx,Cy,Cz,E,Rd,f,r,u,Lg,est);
   g.putImageData(img,0,0);
   const pr=P=>{const a=P[0]-Cx,b=P[1]-Cy,c=P[2]-Cz;return[(a*r[0]+b*r[1]+c*r[2])/(2*E)*Wp+Wp/2,(0.5-(a*u[0]+b*u[1]+c*u[2])/(2*E))*Wp];},k=Wp/(2*E);
   g.lineCap='round';
   const S=nerS();if(S.length>1){g.strokeStyle=NC.lin;g.lineWidth=Math.max(2,mm(NERV.d)*k);g.globalAlpha=.85;g.beginPath();S.forEach((q,j)=>{const p=pr([q.x,q.y,q.z]);j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);});g.stroke();g.globalAlpha=1;}
-  for(const i of IMP)dibImp3D(g,i,pr,k);
   const dtMs=performance.now()-tIni;
   if(V3_MODO_CAL==='auto'&&Wp<=pf.dragWp+20){
     if(dtMs>95){
@@ -1377,15 +1528,17 @@ function cmpAlinea(){if(!CB)return;const s=Math.round((400+500)/3500*255),A=masa
 
 // ---- barra: nombres al pasar el mouse o enfocar, panel de imagen y aria-pressed ----
 {const tip=$('tip'),mostrar=b=>{tip.textContent=b.dataset.tip;tip.hidden=false;const r=b.getBoundingClientRect(),w=tip.offsetWidth;tip.style.top=(r.bottom+8)+'px';tip.style.left=clamp(r.left+r.width/2-w/2,6,innerWidth-w-6)+'px';};
-  document.querySelectorAll('#bar [data-tip]').forEach(b=>{b.onmouseenter=()=>mostrar(b);b.onfocus=()=>{if(b.matches(':focus-visible'))mostrar(b);};b.onmouseleave=b.onblur=()=>{tip.hidden=true;};b.addEventListener('mousedown',()=>{tip.hidden=true;});});
+  document.querySelectorAll('#bar [data-tip], .pane [data-tip]').forEach(b=>{b.onmouseenter=()=>mostrar(b);b.onfocus=()=>{if(b.matches(':focus-visible'))mostrar(b);};b.onmouseleave=b.onblur=()=>{tip.hidden=true;};b.addEventListener('mousedown',()=>{tip.hidden=true;});});
   const sinc=()=>document.querySelectorAll('#bar .tg').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('on')));
   new MutationObserver(sinc).observe($('bar'),{subtree:true,attributes:true,attributeFilter:['class']});sinc();
   const wirePop=(btn,pop,w)=>{const ab=()=>{const r=btn.getBoundingClientRect();pop.style.top=(r.bottom+8)+'px';pop.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+'px';},cerrar=()=>{pop.hidden=true;btn.classList.remove('on');};
-    btn.onclick=e=>{e.stopPropagation();if(pop.hidden){document.querySelectorAll('.pop').forEach(p=>{if(p!==pop)p.hidden=true;});document.querySelectorAll('#bImg,#bPdf,#bDrive').forEach(b=>{if(b!==btn)b.classList.remove('on');});ab();pop.hidden=false;btn.classList.add('on');}else cerrar();};
+    btn.onclick=e=>{e.stopPropagation();if(pop.hidden){document.querySelectorAll('.pop').forEach(p=>{if(p!==pop)p.hidden=true;});document.querySelectorAll('#bImg,#bPdf,#bDrive,#bSave,#bMedMas').forEach(b=>{if(b!==btn&&b.id!=='bMedMas')b.classList.remove('on');});ab();pop.hidden=false;btn.classList.add('on');}else cerrar();};
     addEventListener('mousedown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!btn.contains(e.target))cerrar();});
     addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)cerrar();},true);
     return cerrar;};
   wirePop($('bImg'),$('pop'),260);
+  window._cierraPopSave=wirePop($('bSave'),$('popSave'),275);
+  window._cierraPopMed=wirePop($('bMedMas'),$('popMed'),275);
   window._cierraPopPdf=wirePop($('bPdf'),$('popPdf'),290);
   window._cierraPopDrive=wirePop($('bDrive'),$('popDrive'),290);}
 
@@ -1397,11 +1550,13 @@ async function actualizar(avisar){
   if(r.nueva){const e=$('upd');e.textContent='Versión '+r.actual+' · Hay una versión nueva ('+r.ultima+'). ';const a=h('a',{textContent:'Descargar',href:'#',style:'color:var(--ac)',on:{click:ev=>{ev.preventDefault();api.abrirUrl(r.url);}}});e.append(a);if(avisar)toast('Versión '+r.ultima+' disponible; instalada '+r.actual,5000);}
   else if(avisar)toast('Ya tienes la última versión ('+r.actual+')',3500);
 }
-const abrirAyuda=async()=>{$('ayuda').classList.remove('off');try{const r=await api.buscarActualizacion();$('verTxt').textContent='Versión instalada '+(r.actual||'');}catch{}};
+const ayTab=cual=>{$('ayTabG').classList.toggle('on',cual==='g');$('ayTabA').classList.toggle('on',cual==='a');$('ayGuia').style.display=cual==='g'?'':'none';$('ayAtajos').style.display=cual==='a'?'':'none';};
+$('ayTabG').onclick=()=>ayTab('g');$('ayTabA').onclick=()=>ayTab('a');
+const abrirAyuda=async()=>{ayTab('g');$('ayuda').classList.remove('off');try{const r=await api.buscarActualizacion();$('verTxt').textContent='Versión instalada '+(r.actual||'');}catch{}};
 $('bAyuda').onclick=abrirAyuda;$('ayCerrar').onclick=()=>$('ayuda').classList.add('off');$('bBuscarAct').onclick=()=>actualizar(true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ayuda').classList.contains('off')){$('ayuda').classList.add('off');e.stopPropagation();}else if((e.metaKey||e.ctrlKey)&&e.key==='/'){e.preventDefault();abrirAyuda();}},true);
 setTimeout(()=>actualizar(false),6000);
-$('bUn').onclick=deshacer;$('bRe').onclick=rehacer;$('bCmp').onclick=cmpAbrir;$('cmD').onclick=()=>cmpCarga('d');$('cmO').onclick=()=>cmpCarga('o');$('cmA').onclick=cmpAlinea;$('cmM').onchange=cmpRender;
+$('bUn').onclick=deshacer;$('bRe').onclick=rehacer;$('bCmp').onclick=()=>{if(window._cierraPopMed)_cierraPopMed();cmpAbrir();};$('cmD').onclick=()=>cmpCarga('d');$('cmO').onclick=()=>cmpCarga('o');$('cmA').onclick=cmpAlinea;$('cmM').onchange=cmpRender;
 ['cmx','cmy','cmz'].forEach(i=>$(i).oninput=cmpRender);$('cmX').onclick=()=>{$('cmpv').classList.remove('on');CB=null;};
 // ---- exportar STL (malla en mm para impresión 3D o guías): hueso/dientes por tetraedros marchantes + implantes y nervio ----
 function stlMalla(step,incl){
@@ -1462,9 +1617,10 @@ function implantes(c,v,w,h){
 const GZ={hover:null,drag:null};
 function seguirImp(i,vOrigen){ // sincroniza los otros cortes con la posición actual del implante sin mover el corte que el usuario está arrastrando
   if(!impSeguir||!i)return;
+  const e=ejeImp(i);
   if(vOrigen!=='S')X=clamp(Math.round(i.x),0,nx-1);
   if(vOrigen!=='C')Y=clamp(Math.round(i.y),0,ny-1);
-  if(vOrigen!=='A'&&vOrigen!=='C'&&vOrigen!=='S'&&vOrigen!=='P'&&vOrigen!=='X')Z=clamp(Math.round(i.z),0,nz-1);
+  if(vOrigen!=='A')Z=clamp(Math.round(i.z+e[2]*mm(i.L)*0.25),0,nz-1);
   if(curve&&vOrigen!=='X'){i.ai=idxCurva(i.x,i.y);ai=clamp(i.ai,0,curve.len-1);}
 }
 function gzPuntos(v,i,part){ // puntos 2D de cuello y ápice de la pieza seleccionada en la vista v
@@ -1472,6 +1628,7 @@ function gzPuntos(v,i,part){ // puntos 2D de cuello y ápice de la pieza selecci
   if(!tI(i)&&part!=='c')part='c';if(part==='c'&&!i.corona)part='i';
   const cor=part==='c',d=dimsDe(i),ob=cor?crn(i):i,e=ejeImp(ob),Lpx=mm(cor?d.h:i.L),sg=cor?-1:1;
   const H=[ob.x,ob.y,ob.z],A=[ob.x+e[0]*Lpx*sg,ob.y+e[1]*Lpx*sg,ob.z+e[2]*Lpx*sg];
+  if(v!=='P'&&distPlanoSeg(v,H,A)>mm(i.d/2)+mm(1.5))return null;
   const pNeck=a2(v,H),pApex=a2(v,A);
   if(Math.hypot(pApex[0]-pNeck[0],pApex[1]-pNeck[1])<4)return null;
   return {part,cor,ob:cor?i.c:i,H,A,Lpx,sg,pts:[{k:'apex',p:pApex},{k:'neck',p:pNeck}]};
@@ -1552,11 +1709,14 @@ function gzMover(v,p,q){
 function distSeg(P,A,B){const vx=B[0]-A[0],vy=B[1]-A[1],l2=vx*vx+vy*vy;let t=l2?((P[0]-A[0])*vx+(P[1]-A[1])*vy)/l2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(P[0]-(A[0]+vx*t),P[1]-(A[1]+vy*t));}
 function hitImp(v,p,q){ // implante o corona bajo el puntero: {i, part}
   let best=null,bd=1e9,bp='i';if((v==='P'||v==='X')&&!curve)return null;
-  for(const i of IMP){const e=ejeImp(i),d=dimsDe(i),H=[i.x,i.y,i.z],f=k=>a2(v,[H[0]+e[0]*k,H[1]+e[1]*k,H[2]+e[2]*k]);
+  for(const i of IMP){const e=ejeImp(i),d=dimsDe(i),H=[i.x,i.y,i.z],Aend=[H[0]+e[0]*mm(i.L),H[1]+e[1]*mm(i.L),H[2]+e[2]*mm(i.L)];
+    const rVis=mm(i.d/2)+mm(1.5);
     const enZ=(z0,z1)=>v!=='A'||(Z>=Math.min(z0,z1)-1&&Z<=Math.max(z0,z1)+1);
-    if(tI(i)&&enZ(i.z,i.z+e[2]*mm(i.L))){const dd=distSeg([p,q],f(0),f(mm(i.L)));if(dd<bd&&dd<=Math.max(mm(i.d/2)*1.4,12)){bd=dd;best=i;bp='i';}}
-    if(i.corona){const o=crn(i),ec=ejeImp(o),fc=k=>a2(v,[o.x+ec[0]*k,o.y+ec[1]*k,o.z+ec[2]*k]);
-      if(enZ(o.z,o.z-ec[2]*mm(d.h))){const dc=distSeg([p,q],fc(0),fc(-mm(d.h)));if(dc<bd&&dc<=Math.max(mm(d.md/2)*0.8,12)){bd=dc;best=i;bp='c';}}}}
+    if(tI(i)&&enZ(H[2],Aend[2])&&(v==='A'||v==='P'||distPlanoSeg(v,H,Aend)<=rVis)){
+      const dd=distSeg([p,q],a2(v,H),a2(v,Aend));if(dd<bd&&dd<=Math.max(mm(i.d/2)*1.4,12)){bd=dd;best=i;bp='i';}}
+    if(i.corona){const o=crn(i),ec=ejeImp(o),C0=[o.x,o.y,o.z],C1=[o.x-ec[0]*mm(d.h),o.y-ec[1]*mm(d.h),o.z-ec[2]*mm(d.h)];
+      if(enZ(C0[2],C1[2])&&(v==='A'||v==='P'||distPlanoSeg(v,C0,C1)<=rVis)){
+        const dc=distSeg([p,q],a2(v,C0),a2(v,C1));if(dc<bd&&dc<=Math.max(mm(d.md/2)*0.8,12)){bd=dc;best=i;bp='c';}}}}
   return best?{i:best,part:bp}:null;
 }
 function selecciona(v,p,q,h){selImp=h.i.id;selPart=h.part;const ob=h.part==='c'?crn(h.i):h.i,h2=a2(v,[ob.x,ob.y,ob.z]);dragImp={v,id:h.i.id,part:h.part,off:[h2[0]-p,h2[1]-q]};panelImp();render();}
@@ -1565,13 +1725,32 @@ function impClick(v,p,q){
   const h=hitImp(v,p,q);if(h)return selecciona(v,p,q,h);
   const i=nuevoImp({x:X,y:Y,z:Z,...P},tool==='cor');IMP.push(i);selImp=i.id;selPart=tool==='cor'?'c':'i';seguirImp(i,v);touch();openPanel('imp');panelImp();render();
 }
+function syncBaseImp(i){ // actualiza la base local (tx,ty,nx,ny) a la nueva posición en la curva sin cambiar la orientación 3D del implante
+  if(!curve)return;
+  const e=ejeImp(i),j=idxCurva(i.x,i.y),[tx,ty]=tanEn(j),nx_=curve.nx[j],ny_=curve.ny[j],lado=j>=curve.len/2?1:-1;
+  i.ai=j;i.tx=tx;i.ty=ty;i.nx=nx_;i.ny=ny_;i.lado=lado;
+  const ez=Math.abs(e[2])>0.15?e[2]:(i.up*0.15),sx=e[0]/(ez*i.up),sy=e[1]/(ez*i.up);
+  const tb=sx*nx_+sy*ny_,td=sx*tx+sy*ty;
+  i.bl=clamp(Math.round(Math.atan(tb)*180/Math.PI),-45,45);
+  i.md=clamp(Math.round(Math.atan(td*lado)*180/Math.PI),-45,45);
+}
 function moverImp(v,p,q){
-  const o=dragImp.off||[0,0],P=desdeVista(v,p+o[0],q+o[1]),i=IMP.find(k=>k.id===dragImp.id);if(!P||!i)return;
+  const o=dragImp.off||[0,0],i=IMP.find(k=>k.id===dragImp.id);if(!i)return;
   crn(i);
+  let P;
+  if(v==='P'&&curve){ // en Panorámica conserva el desplazamiento vestibular/palatino (offN) respecto a la arcada
+    const ob=dragImp.part==='c'?i.c:i,j0=idxCurva(ob.x,ob.y);
+    const offN=(ob.x-curve.x[j0])*curve.nx[j0]+(ob.y-curve.y[j0])*curve.ny[j0];
+    const j=clamp(Math.round(p+o[0]),0,curve.len-1);
+    P={x:curve.x[j]+offN*curve.nx[j],y:curve.y[j]+offN*curve.ny[j],z:zHi-1-(q+o[1])};
+  }else{
+    P=desdeVista(v,p+o[0],q+o[1]);
+  }
+  if(!P)return;
   if(dragImp.part==='c'){Object.assign(i.c,P);renderSoon();return;}
   const a={x:i.x,y:i.y,z:i.z};Object.assign(i,P);
   if(i.lig)for(const k in P)i.c[k]+=i[k]-a[k];
-  if(curve)i.ai=idxCurva(i.x,i.y);seguirImp(i,v);renderSoon();
+  syncBaseImp(i);seguirImp(i,v);renderSoon();
 }
 // Panel Implantes (maqueta aprobada 2026-11-17): una sola pieza a la vez; los chips cambian de pieza.
 let panId=null;
@@ -1582,56 +1761,67 @@ function panelImp(){
   const pn=$('p-imp');pn.replaceChildren();
   const cambia=()=>{touch();panelImp();render();};
   const nervio=()=>h('div',{className:'card ner'},h('h5',{},'Nervio dentario',h('span',{textContent:NERV.p.length+(NERV.p.length===1?' punto':' puntos')})),
-    ...(NERV.p.length?[]:[h('small',{className:'hint',textContent:'Pulsa «Nervio» (tecla N) y marca el conducto en el corte transversal o en la panorámica.'})]),
-    h('label',{},'Diámetro del conducto',(()=>{const s=document.createElement('select');for(const d of[1.5,2,2.5,3,3.5]){const o=document.createElement('option');o.value=d;o.textContent=fm(d)+' mm';s.append(o);}s.value=NERV.d;s.onchange=()=>{NERV.d=+s.value;touch();render();};return s;})()),
-    h('label',{className:'inc'},h('input',{type:'checkbox',checked:SEG.on,on:{change:e=>{SEG.on=e.target.checked;render();}}}),'Mostrar margen de seguridad de '+SEG.m+' '+UNI()),
-    h('div',{className:'r2'},h('button',{textContent:'Quitar último punto',on:{click:()=>{NERV.p.pop();NERV.v++;touch();panelImp();render();}}}),h('button',{textContent:'Borrar nervio',on:{click:()=>{NERV.p=[];NERV.v++;touch();panelImp();render();}}})));
-  if(!IMP.length){pn.append(h('div',{className:'empty',textContent:'Pulsa «Implante» (tecla I) o «Corona» (tecla C) y haz clic donde va. Arrastre el cuerpo para moverla, o los puntos de cuello/ápice para inclinarla. «Evaluar» (tecla E) mide el hueso de un sitio.'}),...(evaCard()?[evaCard()]:[]),nervio());return;}
+    ...(NERV.p.length?[]:[h('small',{className:'hint',textContent:'Pulsa «Nervio» y haz clic a lo largo del conducto en el corte transversal o la panorámica.'})]),
+    h('label',{},'Diámetro',(()=>{const s=document.createElement('select');for(const d of[1.5,2,2.5,3,3.5]){const o=document.createElement('option');o.value=d;o.textContent=fm(d)+' mm';s.append(o);}s.value=NERV.d;s.onchange=()=>{NERV.d=+s.value;touch();render();};return s;})()),
+    h('label',{className:'inc'},h('input',{type:'checkbox',checked:SEG.on,on:{change:e=>{SEG.on=e.target.checked;render();}}}),'Margen de seguridad ('+SEG.m+' '+UNI()+')'),
+    h('div',{className:'r2'},h('button',{textContent:'Quitar punto',on:{click:()=>{NERV.p.pop();NERV.v++;touch();panelImp();render();}}}),h('button',{textContent:'Borrar nervio',on:{click:()=>{NERV.p=[];NERV.v++;touch();panelImp();render();}}})));
+  if(!IMP.length){pn.append(h('div',{className:'empty',textContent:'Pulsa «Implante» arriba y haz clic sobre el hueso donde quieras colocarlo. Luego arrástralo para moverlo o usa los puntos azul/blanco para inclinarlo.'}),...(evaCard()?[evaCard()]:[]),nervio());return;}
   const i=IMP.find(k=>k.id===selImp)||IMP.find(k=>k.id===panId)||IMP[0];panId=i.id;crn(i);
   const pe=selImp===i.id?(selPart==='c'&&i.corona||!tI(i)?'c':'i'):(tI(i)?'i':'c'),ob=pe==='c'?i.c:i;
   const ir=k=>{selImp=k.id;selPart=tI(k)?'i':'c';seguirImp(k);panelImp();render();};
   const par=parAng().filter(([a,b])=>a===i.fdi||b===i.fdi);
   if(EVA)pn.append(evaCard());
+  // 1. Selector de pieza + resumen clínico compacto
   pn.append(h('div',{className:'chips'},...IMP.map(k=>h('button',{className:'chip'+(k===i?' on':''),title:(tI(k)?'Implante ':'Corona ')+k.fdi,on:{click:()=>ir(k)}},icoSvg(tI(k)?'n-implant':'n-crown'),String(k.fdi))),
     h('small',{className:'par',textContent:par.map(([a,b,g])=>(g>15?'⚠ ':'')+a+' ↔ '+b+': '+fm(g.toFixed(1))+'°').join(' · '),title:par.some(x=>x[2]>15)?'Divergen mucho':''})));
-  pn.append(h('div',{className:'hd'},h('h4',{textContent:tI(i)?'Implante '+i.fdi+' · Ø'+fm(i.d)+' × '+fm(i.L)+' mm':'Corona del diente '+i.fdi})));
   const sel=(label,opts,val,fn)=>{const s=document.createElement('select');for(const o of opts){const op=document.createElement('option');op.value=o[0];op.textContent=o[1];s.append(op);}s.value=val;s.onchange=()=>{fn(s.value);cambia();};return h('label',{title:TIPS[label]||''},label,s);};
-  if(tI(i))pn.append(h('div',{className:'f3 f1'},h('label',{},'Marca del implante',h('div',{className:'ro',textContent:'Neodent · Grand Morse (Helix GM)'}))));
   pn.append(h('div',{className:'f3'+(tI(i)?'':' f1')},sel('Diente',FDI.map(f=>[f,f]),i.fdi,v=>{i.fdi=+v;}),
     ...(tI(i)?[sel('Diámetro',[...new Set([...DIAM,i.d])].sort((a,b)=>a-b).map(d=>[d,'Ø '+fm(d)]),i.d,v=>{i.d=+v;}),sel('Longitud',[...new Set([...LONG,i.L])].sort((a,b)=>a-b).map(d=>[d,fm(d)+' mm']),i.L,v=>{i.L=+v;})]:[])));
-  if(tI(i)){const a=analisis(i),an=h('div',{className:'an'}),l1=['Ø '+claseD(i.d)+' · largo '+claseL(i.L)];
-    if(a.ner!=null)l1.push('Nervio: '+fm(a.ner.toFixed(1))+' '+UNI());if(a.seno!=null)l1.push('Seno: '+(a.seno<=0?'invade '+fm((-a.seno).toFixed(1)):fm(a.seno.toFixed(1)))+' '+UNI());
-    an.append(h('div',{textContent:l1.join(' · ')}));
-    if(a.vest!=null)an.append(h('div',{title:'Hueso que queda a cada lado del implante: vestibular es el lado de la mejilla y lingual el lado de la lengua.',textContent:'Hueso vestibular: '+fm(a.vest.toFixed(1))+' '+UNI()+' · lingual: '+fm(a.ling.toFixed(1))+' '+UNI()}));
-    if(a.hu!=null)an.append(h('div',{textContent:'Densidad ~'+a.hu+' HU ('+a.clase+')'}));
-    for(const t of a.alertas)an.append(h('div',{className:'al',textContent:'⚠ '+(/^Nervio a /.test(t)?'Margen al nervio menor de '+SEG.m+' '+UNI():t)}));
-    pn.append(an);}
+  if(tI(i)){
+    const a=analisis(i),an=h('div',{className:'an'}),res=[];
+    if(a.hu!=null)res.push('Hueso: '+a.clase+' (~'+a.hu+' HU)');
+    if(a.ner!=null)res.push('Nervio: '+fm(a.ner.toFixed(1))+' '+UNI());
+    if(a.seno!=null)res.push('Seno: '+(a.seno<=0?'invade '+fm((-a.seno).toFixed(1)):fm(a.seno.toFixed(1)))+' '+UNI());
+    if(res.length)an.append(h('div',{textContent:res.join(' · ')}));
+    if(a.vest!=null)an.append(h('div',{style:'color:var(--mut);font-size:11.5px',textContent:'Pared vestibular '+fm(a.vest.toFixed(1))+' '+UNI()+' · palatina/lingual '+fm(a.ling.toFixed(1))+' '+UNI()}));
+    for(const t of a.alertas)an.append(h('div',{className:'al',textContent:'⚠ '+(/^Nervio a /.test(t)?'Cerca del nervio (< '+SEG.m+' '+UNI()+')':t)}));
+    if(an.childNodes.length)pn.append(an);
+  }
+  // 2. Controles esenciales: inclinación + acciones rápidas
   const sw=(txt,ico,on,fn)=>h('button',{className:'sw'+(on?' on':''),role:'switch','aria-checked':String(on),on:{click:fn}},icoSvg(ico),txt,h('b'));
-  pn.append(h('div',{className:'vis'},
-    sw('Implante','n-implant',tI(i),()=>{if(tI(i)&&!i.corona){toast('Debe quedar al menos una pieza: implante o corona');return;}i.imp=!tI(i);if(!i.imp)selPart='c';cambia();}),
-    sw('Corona','n-crown',i.corona,()=>{if(i.corona&&!tI(i)){toast('Debe quedar al menos una pieza: implante o corona');return;}i.corona=!i.corona;if(!i.corona)selPart='i';cambia();})));
-  const pct=Math.round(impOp*100),opVal=h('span',{textContent:pct+' %'}),opSl=h('input',{type:'range',min:0,max:100,step:5,value:pct});
-  const opBtns=[['Solo contorno',0],['Sombra',35],['Sólido',100]].map(([t,v])=>h('button',{className:Math.abs(pct-v)<=2?'on':'',textContent:t,on:{click:()=>{impOp=v/100;opSl.value=v;opVal.textContent=v+' %';opBtns.forEach((b,idx)=>b.classList.toggle('on',[0,35,100][idx]===v));guardaOp();render();}}}));
-  opSl.oninput=()=>{const v=+opSl.value;impOp=v/100;opVal.textContent=v+' %';opBtns.forEach((b,idx)=>b.classList.toggle('on',Math.abs(v-[0,35,100][idx])<=2));render();};
-  opSl.onchange=guardaOp;
-  pn.append(h('div',{className:'card'},h('h5',{},'Opacidad en la radiografía',opVal),
-    h('div',{className:'sl'},opSl),
-    h('div',{className:'seg seg3'},...opBtns)));
-  const mv=(k,dd)=>{ob[k]+=dd;if(pe==='i'&&i.lig)i.c[k]+=dd;if(pe==='i'&&curve)i.ai=idxCurva(i.x,i.y);seguirImp(i);touch();render();};
   const sl=(txt,key)=>{const o=h('span',{textContent:sv(ob[key])}),r=h('input',{type:'range',min:-45,max:45,step:1,value:ob[key]});r.oninput=()=>{ob[key]=+r.value;o.textContent=sv(+r.value);render();};r.onchange=()=>touch();return h('div',{className:'sl'},h('label',{textContent:txt}),r,o);};
-  const segB=(k,txt,ico,ok)=>h('button',{className:pe===k?'on':'',disabled:!ok,on:{click:()=>{selImp=i.id;selPart=k;panelImp();render();}}},icoSvg(ico),txt);
-  pn.append(h('div',{className:'card'},h('h5',{},'Mover y inclinar',h('span',{textContent:'0,5 '+UNI()+' por paso'})),
-    h('div',{className:'seg'},segB('i','Implante','n-implant',tI(i)),segB('c','Corona','n-crown',i.corona)),
-    h('div',{className:'mv'},h('small',{textContent:'Mover'}),h('div',{className:'p'},...[['x','←',-1],['x','→',1],['y','↑',-1],['y','↓',1],['z','▲',1],['z','▼',-1]].map(([k,t,sg])=>h('button',{textContent:t,title:{x:'Izquierda/derecha',y:'Adelante/atrás',z:'Arriba/abajo'}[k]+' · 0,5 '+UNI(),on:{click:()=>mv(k,sg*mm(0.5))}})))),
-    sl('Hacia la mejilla (+) ↔ hacia la lengua o paladar (−)','bl'),sl('Hacia el centro de la boca (−) ↔ hacia el fondo (+)','md'),
-    h('label',{className:'inc'},h('input',{type:'checkbox',checked:impSeguir,on:{change:e=>{impSeguir=e.target.checked;guardaOp();}}}),'Seguir implante en los otros planos'),
-    ...(tI(i)&&i.corona?[h('label',{className:'inc'},h('input',{type:'checkbox',checked:!!i.lig,on:{change:e=>{i.lig=e.target.checked;touch();}}}),'Mover la corona junto con el implante'),
-      h('div',{className:'row al1'},h('button',{textContent:'Alinear corona al implante',on:{click:()=>{Object.assign(i.c,{x:i.x,y:i.y,z:i.z,bl:i.bl,md:i.md});cambia();}}}))]:[])));
+  pn.append(h('div',{className:'card'},
+    h('h5',{},'Inclinar '+(pe==='c'?'corona':'implante')),
+    sl('Vestibular (+) ↔ Palatino/Lingual (−)','bl'),
+    sl('Mesial (−) ↔ Distal (+)','md'),
+    h('p',{className:'imp-tip',textContent:'Para moverlo, arrastra el implante directamente sobre cualquier corte.'})));
+  pn.append(h('div',{className:'vis'},
+    sw('Implante','n-implant',tI(i),()=>{if(tI(i)&&!i.corona){toast('Debe quedar al menos una pieza');return;}i.imp=!tI(i);if(!i.imp)selPart='c';cambia();}),
+    sw('Corona','n-crown',i.corona,()=>{if(i.corona&&!tI(i)){toast('Debe quedar al menos una pieza');return;}i.corona=!i.corona;if(!i.corona)selPart='i';cambia();})));
   pn.append(h('div',{className:'row'},
     h('button',{textContent:'Ir al implante',on:{click:()=>{selImp=i.id;X=Math.round(i.x);Y=Math.round(i.y);Z=clamp(Math.round(i.z),0,nz-1);if(curve&&i.ai!=null)ai=clamp(i.ai,0,curve.len-1);panelImp();render();}}}),
     h('button',{textContent:'Invertir',on:{click:()=>{i.up*=-1;const c=i.fdi/10|0;if(c>=1&&c<=4)i.fdi=(5-c)*10+i.fdi%10;cambia();}}}),
     h('button',{className:'del',textContent:'Eliminar',on:{click:()=>{IMP=IMP.filter(k=>k!==i);if(selImp===i.id)selImp=null;panId=null;cambia();}}})));
-  pn.append(nervio());
+  // 3. Ajustes avanzados plegables (sin recargar la vista principal)
+  const adv=document.createElement('details');adv.className='adv';
+  const sum=document.createElement('summary');sum.textContent='Ajustes avanzados (opacidad, paso fino, nervio)';adv.append(sum);
+  const pct=Math.round(impOp*100),opVal=h('span',{textContent:pct+' %'}),opSl=h('input',{type:'range',min:0,max:100,step:5,value:pct});
+  const opBtns=[['Contorno',0],['Sombra',35],['Sólido',100]].map(([t,v])=>h('button',{className:Math.abs(pct-v)<=2?'on':'',textContent:t,on:{click:()=>{impOp=v/100;opSl.value=v;opVal.textContent=v+' %';opBtns.forEach((b,idx)=>b.classList.toggle('on',[0,35,100][idx]===v));guardaOp();render();}}}));
+  opSl.oninput=()=>{const v=+opSl.value;impOp=v/100;opVal.textContent=v+' %';opBtns.forEach((b,idx)=>b.classList.toggle('on',Math.abs(v-[0,35,100][idx])<=2));render();};
+  opSl.onchange=guardaOp;
+  const mv=(k,dd)=>{ob[k]+=dd;if(pe==='i'&&i.lig)i.c[k]+=dd;if(pe==='i'&&curve)i.ai=idxCurva(i.x,i.y);seguirImp(i);touch();render();};
+  const segB=(k,txt,ico,ok)=>h('button',{className:pe===k?'on':'',disabled:!ok,on:{click:()=>{selImp=i.id;selPart=k;panelImp();render();}}},icoSvg(ico),txt);
+  adv.append(
+    h('div',{className:'card',style:'margin-bottom:8px'},h('h5',{},'Opacidad en cortes',opVal),h('div',{className:'sl'},opSl),h('div',{className:'seg seg3'},...opBtns)),
+    h('div',{className:'card',style:'margin-bottom:8px'},h('h5',{},'Ajuste milimétrico',h('span',{textContent:'0,5 '+UNI()})),
+      ...(tI(i)&&i.corona?[h('div',{className:'seg'},segB('i','Implante','n-implant',tI(i)),segB('c','Corona','n-crown',i.corona))]:[]),
+      h('div',{className:'mv'},h('small',{textContent:'Mover'}),h('div',{className:'p'},...[['x','←',-1],['x','→',1],['y','↑',-1],['y','↓',1],['z','▲',1],['z','▼',-1]].map(([k,t,sg])=>h('button',{textContent:t,title:{x:'Izquierda/derecha',y:'Adelante/atrás',z:'Arriba/abajo'}[k]+' · 0,5 '+UNI(),on:{click:()=>mv(k,sg*mm(0.5))}})))),
+      h('label',{className:'inc'},h('input',{type:'checkbox',checked:impSeguir,on:{change:e=>{impSeguir=e.target.checked;guardaOp();}}}),'Seguir implante en los otros planos'),
+      ...(tI(i)&&i.corona?[h('label',{className:'inc'},h('input',{type:'checkbox',checked:!!i.lig,on:{change:e=>{i.lig=e.target.checked;touch();}}}),'Mover corona junto con implante'),
+        h('div',{className:'row al1'},h('button',{textContent:'Alinear corona al implante',on:{click:()=>{Object.assign(i.c,{x:i.x,y:i.y,z:i.z,bl:i.bl,md:i.md});cambia();}}}))]:[])),
+    nervio()
+  );
+  pn.append(adv);
 }
 
 // ---- capturas ----
@@ -1839,7 +2029,7 @@ async function enviarNube(){
   if(!vol)return;toast('Preparando copia para la nube…',60000);
   const r=await api.enviarNube(serialize(),vol);
   if(r&&r.error)return toast('No se pudo enviar a la nube: '+r.error,5000);
-  toast('Caso guardado en «Escáneres a Nube» ('+r.mb+' MB). Se subirá a Drive a las 20:00.',7000);
+  toast('Caso guardado en tu carpeta «Escáneres a Nube» ('+r.mb+' MB).',6000);
 }
 $('pInfStd').onclick=()=>{_cierraPopPdf();informe();};
 $('pInfFull').onclick=()=>{_cierraPopPdf();informeCompleto();};
@@ -1949,10 +2139,25 @@ function cargarDatos0(r){
   render();  hisIni();tomaSel=null;v3PaneSoon(30);
 }
 const seguir=()=>!vol||!dirty||confirm('Hay cambios sin guardar en este caso. ¿Abrir otro y perder esos cambios?'); // abrir otro caso reemplaza el actual
-function mostrarCarga(on,tit,sub){
+function mostrarCarga(on,tit,sub,pct){
   const ov=$('loadingOv');if(!ov)return;
   if(tit)$('ldTit').textContent=tit;
   if(sub)$('ldSub').textContent=sub;
+  const bar=$('ldBar'),fill=$('ldBarFill'),lbl=$('ldPct');
+  if(on && Number.isFinite(pct)){
+    const p=clamp(Math.round(pct),0,100);
+    if(bar)bar.classList.add('det');
+    if(fill)fill.style.width=p+'%';
+    if(lbl)lbl.textContent=p+'%';
+  }else if(on && pct===null){
+    if(bar)bar.classList.remove('det');
+    if(fill)fill.style.width='42%';
+    if(lbl)lbl.textContent='';
+  }else if(!on){
+    if(bar)bar.classList.remove('det');
+    if(fill)fill.style.width='0%';
+    if(lbl)lbl.textContent='';
+  }
   ov.classList.toggle('on',!!on);
 }
 function aplicarTema(t){
@@ -1972,19 +2177,33 @@ if($('bTema'))$('bTema').onclick=toggleTema;
 function falla(t){mostrarCarga(false);$('smsg').textContent=t;$('start').classList.remove('off');}
 async function abrirDicom(dir,modo){
   if(!seguir())return;
-  mostrarCarga(true,'Procesando tomografía CBCT…','Decodificando cortes DICOM en paralelo (Rust)');
-  await new Promise(r=>setTimeout(r,30));
-  let r;
-  try{r=await api.abrir(dir,false,modo);}finally{mostrarCarga(false);}
-  if(!r){$('smsg').textContent='';return;}if(r.error)return falla(r.error);if(cargarDatos(r))toast('Escáner leído. Guarda el caso (Cmd+S) como .o3d para abrirlo al instante la próxima vez.',4500);
+  if(dir){mostrarCarga(true,'Procesando tomografía CBCT…','Preparando lectura…',2);await new Promise(k=>setTimeout(k,16));}
+  let r,ok=false;
+  try{
+    r=await api.abrir(dir,false,modo);
+    if(!r){$('smsg').textContent='';return;}
+    if(r.error)return falla(r.error);
+    mostrarCarga(true,'Procesando tomografía CBCT…','Dibujando cortes y panorámica…',94);
+    await new Promise(k=>requestAnimationFrame(()=>setTimeout(k,0)));
+    ok=cargarDatos(r);
+    mostrarCarga(true,'Procesando tomografía CBCT…','Listo',100);
+  }finally{mostrarCarga(false);}
+  if(ok)toast('Escáner leído. Guarda el caso (Cmd+S) como .o3d para abrirlo al instante la próxima vez.',4500);
 }
 async function abrirVdc(p){
   if(!seguir())return;
-  mostrarCarga(true,'Abriendo caso guardado…','Descomprimiendo volumen y reconstruyendo cortes');
-  await new Promise(r=>setTimeout(r,30));
-  let r;
-  try{r=await api.abrirVdc(p);}finally{mostrarCarga(false);}
-  if(!r){$('smsg').textContent='';return;}if(r.error)return falla(r.error);if(cargarDatos(r))toast('Caso abierto');
+  if(p){mostrarCarga(true,'Abriendo caso guardado…','Leyendo cabecera del caso…',2);await new Promise(k=>setTimeout(k,16));}
+  let r,ok=false;
+  try{
+    r=await api.abrirVdc(p);
+    if(!r){$('smsg').textContent='';return;}
+    if(r.error)return falla(r.error);
+    mostrarCarga(true,'Abriendo caso guardado…','Dibujando cortes y panorámica…',94);
+    await new Promise(k=>requestAnimationFrame(()=>setTimeout(k,0)));
+    ok=cargarDatos(r);
+    mostrarCarga(true,'Abriendo caso guardado…','Listo',100);
+  }finally{mostrarCarga(false);}
+  if(ok)toast('Caso abierto');
 }
 async function guardar(como,anonimo){
   if(!vol)return;toast('Guardando…',60000);const r=await api.guardar(serialize(),como,vol,anonimo);
@@ -2002,7 +2221,7 @@ function elegir(){ // «Abrir…» de la barra: pregunta qué abrir con el menú
 }
 // ---- Google Drive integrado (Opción B) ----
 let DRV={instalado:false,conectado:false,items:[],filtro:'all',cargando:false};
-const drvCarpeta=()=>CLIN.driveCarpeta||'Mac/Escáneres';
+const drvCarpeta=()=>CLIN.driveCarpeta||'Scan3D/Escáneres';
 function drvPedirTexto(titulo,desc,etiqueta,valor){
   return new Promise(res=>{
     $('drvDlgT').textContent=titulo;$('drvDlgP').textContent=desc;$('drvDlgLb').textContent=etiqueta;$('drvDlgI').value=valor||'';
@@ -2017,11 +2236,11 @@ function drvPintar(){
   $('drvCarpTxt').textContent=c;$('dCarpHint').textContent='Carpeta: '+c;
   $('drvPill').classList.toggle('on',DRV.conectado);
   $('drvDot').classList.toggle('on',DRV.conectado);
-  $('drvEstTxt').textContent=!DRV.instalado?'Falta rclone':DRV.conectado?'Conectado':'Sin conectar';
+  $('drvEstTxt').textContent=DRV.conectado?'Conectado':(DRV.instalado?'Sin conectar':'Opcional');
   $('drvCon').style.display=DRV.conectado?'none':'';
   $('drvCarp').style.display=DRV.conectado?'':'none';
   const box=$('drvList');box.replaceChildren();
-  if(!DRV.instalado){box.append(h('div',{className:'empty',textContent:'No se encontró rclone en este Mac. Instálalo con Homebrew para conectar Drive.'}));$('drvCount').textContent='';return;}
+  if(!DRV.instalado){box.append(h('div',{className:'empty',textContent:'Conecta Google Drive (opcional) para abrir escáneres directo desde la nube sin descargarlos primero.'}));$('drvCount').textContent='';return;}
   if(!DRV.conectado){box.append(h('div',{className:'empty',textContent:'Pulsa «Conectar Google Drive» para iniciar sesión en el navegador y ver tus escáneres.'}));$('drvCount').textContent='';return;}
   if(DRV.cargando){box.append(h('div',{className:'empty',textContent:'Leyendo carpeta «'+c+'» en Google Drive…'}));return;}
   const q=$('drvBusq').value.trim().toLowerCase();
@@ -2060,9 +2279,9 @@ async function drvConectar(){
   toast('Google Drive conectado');await drvRefrescar(true);
 }
 async function drvCambiarCarpeta(){
-  const nuevo=await drvPedirTexto('Carpeta de Google Drive','Escribe la ruta de la carpeta en tu Drive donde guardas los escáneres (ej. Mac/Escáneres).','Ruta en Google Drive',drvCarpeta());
+  const nuevo=await drvPedirTexto('Carpeta de Google Drive','Escribe la ruta de la carpeta en tu Drive donde guardas los escáneres (ej. Scan3D/Escáneres).','Ruta en Google Drive',drvCarpeta());
   if(nuevo==null)return;
-  CLIN.driveCarpeta=nuevo||'Mac/Escáneres';await api.cfgGuardar(CLIN);
+  CLIN.driveCarpeta=nuevo||'Scan3D/Escáneres';await api.cfgGuardar(CLIN);
   await drvRefrescar(true);toast('Carpeta conectada: '+drvCarpeta());
 }
 async function drvAbrirItem(it){
@@ -2094,14 +2313,26 @@ $('dExplorar').onclick=()=>{_cierraPopDrive();elegir();};
 $('dSubirOim').onclick=()=>{_cierraPopDrive();drvSubirCaso('oim');};
 $('dSubirDcm').onclick=()=>{_cierraPopDrive();drvSubirCaso('dicom');};
 $('dConfig').onclick=async()=>{_cierraPopDrive();const est=await api.driveEstado(drvCarpeta());if(!est.conectado)await drvConectar();else await drvCambiarCarpeta();};
+let recMas=false;
 async function recientes(){
-  const l=await api.recientes(),box=$('rec');box.replaceChildren();$('recw').style.display=l.length?'block':'none';
-  for(const r of l)box.append(h('button',{className:'rc',on:{click:()=>r.tipo==='vdc'?abrirVdc(r.ruta):abrirDicom(r.ruta)}},
+  const l=(await api.recientes())||[],box=$('rec');box.replaceChildren();$('recw').style.display=l.length?'block':'none';
+  l.sort((a,b)=>(new Date(b.fecha).getTime()||0)-(new Date(a.fecha).getTime()||0));
+  const vis=recMas?l:l.slice(0,5);
+  for(const r of vis)box.append(h('button',{className:'rc',on:{click:()=>r.tipo==='vdc'?abrirVdc(r.ruta):abrirDicom(r.ruta)}},
     h('b',{textContent:r.nombre}),h('span',{textContent:r.tipo==='vdc'?'caso guardado':r.tipo==='zip'?'archivo ZIP':r.tipo==='rar'?'archivo RAR':'carpeta DICOM',style:'color:var(--mut)'}),h('small',{textContent:new Date(r.fecha).toLocaleDateString('es-EC')})));
+  if(l.length>5){
+    box.append(h('button',{className:'rc',style:'justify-content:center;color:var(--ac);font-weight:600',textContent:recMas?'Mostrar solo los últimos 5':`Ver más (${l.length-5} anteriores en el historial)…`,on:{click:()=>{recMas=!recMas;recientes();}}}));
+  }
 }
-$('sBack').onclick=()=>$('start').classList.add('off');$('sDicom').onclick=()=>abrirDicom();$('sVdc').onclick=()=>abrirVdc();$('bOpen').onclick=elegir;$('bSave').onclick=()=>guardar(false);$('bAnon').onclick=()=>guardar(true,true);$('bDcm').onclick=()=>exportarDicom(false);
+$('sBack').onclick=()=>$('start').classList.add('off');$('sDicom').onclick=()=>abrirDicom();$('sVdc').onclick=()=>abrirVdc();$('bOpen').onclick=elegir;
+$('mSaveNow').onclick=()=>{if(window._cierraPopSave)_cierraPopSave();guardar(false);};
+$('mSaveAs').onclick=()=>{if(window._cierraPopSave)_cierraPopSave();guardar(true);};
+$('bAnon').onclick=()=>{if(window._cierraPopSave)_cierraPopSave();guardar(true,true);};
+$('bDcm').onclick=()=>{if(window._cierraPopSave)_cierraPopSave();exportarDicom(false);};
+$('guiaOff').onclick=()=>{$('guiaBar').classList.remove('on');CLIN.sinGuia=true;try{Promise.resolve(api.cfgGuardar(CLIN)).catch(()=>{});}catch{}};
 api.onMenu(a=>{if(a==='ayuda')return abrirAyuda();if(a==='actualizar')return actualizar(true);if(a==='deshacer'||a==='rehacer'){const e=document.activeElement;if(e&&/INPUT|TEXTAREA/.test(e.tagName)){document.execCommand(a==='deshacer'?'undo':'redo');return;}return a==='deshacer'?deshacer():rehacer();}if(a==='dicom')abrirDicom();else if(a==='dicom-archivo')abrirDicom(null,'archivo');else if(a==='vdc')abrirVdc();else if(a==='guardar')guardar(false);else if(a==='guardar-como')guardar(true);else if(a==='guardar-anonimo')guardar(true,true);else if(a==='exportar-dicom')exportarDicom(false);else if(a==='enviar-nube')enviarNube();else if(a==='informe')informe();else if(a==='informe-completo')informeCompleto();});
 api.onAbrirVdc(p=>abrirVdc(p));
+if(api.onProgreso)api.onProgreso(p=>{if(p)mostrarCarga(true,p.tit,p.sub,p.pct);});
 // arrastrar y soltar carpeta DICOM, .zip, .rar, .dcm o caso .oim sobre la ventana
 {let dc=0;const dr=$('drop');
   addEventListener('dragenter',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){dc++;dr.classList.add('on');}});
@@ -2144,14 +2375,17 @@ const dKey=s=>JSON.stringify([dVis(s),s.tomas,s.struct,s.size]);
 const dMatch=()=>Object.keys(DPRE).find(k=>dKey(DPRE[k].st)===dKey(DIST));
 // forma guardada en la configuración: se descarta si no es exactamente de este tipo
 function distValida(d){const ids=Object.keys(DN);return !!d&&Array.isArray(d.order)&&d.order.length===ids.length&&ids.every(k=>d.order.includes(k))&&!!d.vis&&ids.every(k=>d.vis[k]===0||d.vis[k]===1)&&ids.some(k=>d.vis[k]===1)&&(d.tomas===0||d.tomas===1)&&(d.struct==='izq'||d.struct==='arr')&&['p','m','g'].includes(d.size);}
-function planDist(s){const ids=dVis(s),n=ids.length,m=DSZ[s.struct][s.size],r=100-m,f=x=>`minmax(0,${x.toFixed(2)}fr)`;let cols,rows,areas;
-  if(n<=1){cols=f(1);rows=f(1);areas="'a'";}
-  else if(s.struct==='izq'){rows=f(1)+' '+f(1);
-    if(n==2){cols=f(m)+' '+f(r);areas="'a b' 'a b'";}
-    else{const k=n-2;cols=f(m)+` repeat(${k},${f(r/k)})`;areas="'a"+' b'.repeat(k)+"' 'a"+[...Array(k)].map((_,i)=>' '+DLET[2+i]).join('')+"'";}}
-  else{const k=Math.max(1,n-1);rows=f(m)+' '+f(r);cols=`repeat(${k},${f(1)})`;
+let maxVw=null;
+function planDist(s){const ids=dVis(s),n=ids.length,m=DSZ[s.struct][s.size],r=100-m,f=x=>`minmax(0,${x.toFixed(2)}fr)`;let defC,defR,areas;
+  if(n<=1){defC=[100];defR=[100];areas="'a'";}
+  else if(s.struct==='izq'){defR=[50,50];
+    if(n==2){defC=[m,r];areas="'a b' 'a b'";}
+    else{const k=n-2;defC=[m,...Array(k).fill(r/k)];areas="'a"+' b'.repeat(k)+"' 'a"+[...Array(k)].map((_,i)=>' '+DLET[2+i]).join('')+"'";}}
+  else{const k=Math.max(1,n-1);defR=[m,r];defC=Array(k).fill(100/k);
     areas="'"+Array(k).fill('a').join(' ')+"' '"+[...Array(k)].map((_,i)=>DLET[1+i]).join(' ')+"'";}
-  return{ids,cols,rows,areas};}
+  const colW=Array.isArray(s.colW)&&s.colW.length===defC.length&&s.colW.every(v=>Number.isFinite(v)&&v>=8)?s.colW.slice():defC;
+  const rowH=Array.isArray(s.rowH)&&s.rowH.length===defR.length&&s.rowH.every(v=>Number.isFinite(v)&&v>=8)?s.rowH.slice():defR;
+  return{ids,colW,rowH,cols:colW.map(f).join(' '),rows:rowH.map(f).join(' '),areas};}
 function dMini(s){const p=planDist(s);
   return `<div class="ms"><div class="mg" style="grid-template-columns:${p.cols};grid-template-rows:${p.rows};grid-template-areas:${p.areas}">`+
   p.ids.map((id,i)=>`<div class="mb${i==0?' main':''}" style="grid-area:${DLET[i]}"></div>`).join('')+`</div>${s.tomas?'<div class="mt"></div>':''}</div>`;}
@@ -2160,13 +2394,85 @@ function fit(cv){const p=cv.parentNode,W0=p.clientWidth,H0=p.clientHeight;if(!W0
   if(w<=1||h<=1){cv.style.width=cv.style.height='';return;}
   const k=Math.min(W0/w,H0/h);cv.style.width=(w*k).toFixed(2)+'px';cv.style.height=(h*k).toFixed(2)+'px';}
 const ajustaTodo=()=>['cA','cP','cX','cC','cS','cT'].forEach(i=>fit($(i)));
-{const ro=new ResizeObserver(()=>{ajustaTodo();tomasBar();if(vol)renderSoon();});document.querySelectorAll('#grid .pane,#tomas').forEach(e=>ro.observe(e));}
+{const ro=new ResizeObserver(()=>{ajustaTodo();tomasBar();renderGridSplitters();if(vol)renderSoon();});document.querySelectorAll('#grid .pane,#tomas').forEach(e=>ro.observe(e));}
+function renderGridSplitters(){
+  const g=$('grid');if(!g)return;
+  g.querySelectorAll('.g-spl').forEach(el=>el.remove());
+  if(maxVw)return;
+  const p=planDist(DIST),nC=p.colW.length,nR=p.rowH.length;
+  if(nC<2&&nR<2)return;
+  const cs=getComputedStyle(g),padL=parseFloat(cs.paddingLeft)||6,padT=parseFloat(cs.paddingTop)||6,padR=parseFloat(cs.paddingRight)||6,padB=parseFloat(cs.paddingBottom)||0,gap=parseFloat(cs.columnGap)||6;
+  const totW=g.clientWidth-padL-padR-gap*(nC-1),totH=g.clientHeight-padT-padB-gap*(nR-1);
+  if(totW<=40||totH<=40)return;
+  const sumC=p.colW.reduce((a,b)=>a+b,0)||100,sumR=p.rowH.reduce((a,b)=>a+b,0)||100;
+  const col0W=totW*(p.colW[0]/sumC),row0H=totH*(p.rowH[0]/sumR);
+  let accX=padL;
+  for(let i=0;i<nC-1;i++){
+    accX+=totW*(p.colW[i]/sumC);
+    const spl=document.createElement('div');spl.className='g-spl v';spl.style.left=(accX+gap/2).toFixed(1)+'px';
+    // Evita cruzar por encima de vistas que abarcan varias columnas (b arriba en 'izq', o a arriba en 'arr')
+    if((DIST.struct==='izq'&&nR>1&&i>=1)||(DIST.struct==='arr'&&nR>1)){spl.style.top=(padT+row0H+gap).toFixed(1)+'px';}
+    spl.title='Arrastra para cambiar el ancho · Doble clic restablece';
+    spl.ondblclick=e=>{e.stopPropagation();delete DIST.colW;layoutDist();guardaDist();};
+    spl.onmousedown=e=>{
+      e.preventDefault();e.stopPropagation();spl.classList.add('on');
+      const x0=e.clientX,wArr=p.colW.slice(),pair=wArr[i]+wArr[i+1],minV=Math.max(12,sumC*0.12);
+      const onMove=ev=>{
+        const df=((ev.clientX-x0)/Math.max(1,totW))*sumC;
+        const a=clamp(wArr[i]+df,minV,pair-minV),b=pair-a;
+        const next=wArr.slice();next[i]=+a.toFixed(2);next[i+1]=+b.toFixed(2);
+        DIST.colW=next;
+        g.style.gridTemplateColumns=next.map(v=>`minmax(0,${v.toFixed(2)}fr)`).join(' ');
+        ajustaTodo();
+      };
+      const onUp=()=>{spl.classList.remove('on');removeEventListener('mousemove',onMove);removeEventListener('mouseup',onUp);renderGridSplitters();guardaDist();if(vol){renderSoon();if(DIST.vis['3d'])v3PaneSoon(40);}};
+      addEventListener('mousemove',onMove);addEventListener('mouseup',onUp);
+    };
+    g.append(spl);accX+=gap;
+  }
+  let accY=padT;
+  for(let i=0;i<nR-1;i++){
+    accY+=totH*(p.rowH[i]/sumR);
+    const spl=document.createElement('div');spl.className='g-spl h';spl.style.top=(accY+gap/2).toFixed(1)+'px';
+    if(DIST.struct==='izq'&&nC>1){spl.style.left=(padL+col0W+gap).toFixed(1)+'px';}
+    spl.title='Arrastra para cambiar el alto · Doble clic restablece';
+    spl.ondblclick=e=>{e.stopPropagation();delete DIST.rowH;layoutDist();guardaDist();};
+    spl.onmousedown=e=>{
+      e.preventDefault();e.stopPropagation();spl.classList.add('on');
+      const y0=e.clientY,hArr=p.rowH.slice(),pair=hArr[i]+hArr[i+1],minV=Math.max(14,sumR*0.14);
+      const onMove=ev=>{
+        const df=((ev.clientY-y0)/Math.max(1,totH))*sumR;
+        const a=clamp(hArr[i]+df,minV,pair-minV),b=pair-a;
+        const next=hArr.slice();next[i]=+a.toFixed(2);next[i+1]=+b.toFixed(2);
+        DIST.rowH=next;
+        g.style.gridTemplateRows=next.map(v=>`minmax(0,${v.toFixed(2)}fr)`).join(' ');
+        ajustaTodo();
+      };
+      const onUp=()=>{spl.classList.remove('on');removeEventListener('mousemove',onMove);removeEventListener('mouseup',onUp);renderGridSplitters();guardaDist();if(vol){renderSoon();if(DIST.vis['3d'])v3PaneSoon(40);}};
+      addEventListener('mousemove',onMove);addEventListener('mouseup',onUp);
+    };
+    g.append(spl);accY+=gap;
+  }
+}
+function toggleMaxVw(vw){
+  if(swapSrc)cancelarSwap();
+  maxVw=(maxVw===vw)?null:vw;
+  layoutDist();
+}
 function layoutDist(){
-  const p=planDist(DIST),g=$('grid');g.style.gridTemplateColumns=p.cols;g.style.gridTemplateRows=p.rows;g.style.gridTemplateAreas=p.areas;
-  document.querySelectorAll('#grid .pane').forEach(e=>{const i=p.ids.indexOf(e.dataset.vw);e.style.display=i<0?'none':'';if(i>=0)e.style.gridArea=DLET[i];});
+  const p=planDist(DIST),g=$('grid');
+  if(maxVw&&!p.ids.includes(maxVw))maxVw=null;
+  if(maxVw){
+    g.style.gridTemplateColumns='minmax(0,1fr)';g.style.gridTemplateRows='minmax(0,1fr)';g.style.gridTemplateAreas="'a'";
+    document.querySelectorAll('#grid .pane').forEach(e=>{const on=e.dataset.vw===maxVw;e.style.display=on?'':'none';if(on)e.style.gridArea='a';});
+  }else{
+    g.style.gridTemplateColumns=p.cols;g.style.gridTemplateRows=p.rows;g.style.gridTemplateAreas=p.areas;
+    document.querySelectorAll('#grid .pane').forEach(e=>{const i=p.ids.indexOf(e.dataset.vw);e.style.display=i<0?'none':'';if(i>=0)e.style.gridArea=DLET[i];});
+  }
+  document.querySelectorAll('.exp-btn').forEach(b=>{const on=b.dataset.exp===maxVw;b.classList.toggle('on',on);b.textContent=on?'⤡':'⤢';b.title=on?'Restaurar todas las vistas (Esc)':'Expandir al tamaño máximo';});
   $('tomas').style.display=DIST.tomas?'flex':'none';$('area').classList.toggle('sint',!DIST.tomas);
-  $('info3').textContent=p.ids.length+(p.ids.length==1?' ventana':' ventanas')+(DIST.tomas?' y tomas abajo':'');
-  tomasBar();ajustaTodo();if(vol){render();if(DIST.vis['3d'])v3PaneSoon(30);}
+  $('info3').textContent=maxVw?('Ampliada: '+DN[maxVw]+' (Esc vuelve)'):(p.ids.length+(p.ids.length==1?' ventana':' ventanas')+(DIST.tomas?' y tomas abajo':''));
+  tomasBar();ajustaTodo();renderGridSplitters();if(vol){render();if(DIST.vis['3d']&&(!maxVw||maxVw==='3d'))v3PaneSoon(30);}
 }
 function guardaDist(){CLIN.dist=dclone(DIST);try{Promise.resolve(api.cfgGuardar(CLIN)).catch(()=>{});}catch{}}
 // ---- fila de tomas guardadas ----
@@ -2193,8 +2499,9 @@ function v3Pane(Wp){
 }
 function v3PaneSoon(ms){clearTimeout(v3pT);v3pT=setTimeout(()=>{
   if(!vol||!DIST.vis['3d']||$('v3').classList.contains('on'))return;
-  const sig=JSON.stringify([IMP,NERV.p,NERV.d,V3.yaw,V3.pitch,V3.zoom,$('v3t').value,$('v3est').value,$('v3op').value,$('v3m').value,$('v3a').value,$('v3b').value,$('v3s').checked,V3_NIVEL]);
-  if(sig===v3pSig&&v3pVol===vol)return;v3pSig=sig;v3pVol=vol;v3Pane(v3Perf().paneWp);},ms==null?v3Perf().dPane:ms);}
+  const wp=maxVw==='3d'?v3Perf().fullWp:v3Perf().paneWp;
+  const sig=JSON.stringify([IMP,NERV.p,NERV.d,V3.yaw,V3.pitch,V3.zoom,$('v3t').value,$('v3est').value,$('v3op').value,$('v3m').value,$('v3a').value,$('v3b').value,$('v3s').checked,V3_NIVEL,wp]);
+  if(sig===v3pSig&&v3pVol===vol)return;v3pSig=sig;v3pVol=vol;v3Pane(wp);},ms==null?v3Perf().dPane:ms);}
 {const cv=$('cT');let dr=null,q=0;
   cv.addEventListener('mousedown',e=>{if(e.button!==0||!vol)return;dr=[e.clientX,e.clientY];cv.style.cursor='grabbing';e.preventDefault();});
   addEventListener('mouseup',()=>{if(!dr)return;dr=null;cv.style.cursor='';v3PaneSoon(30);});
@@ -2221,6 +2528,8 @@ function iniciarSwap(vw){
   toast('Haz clic en el lugar donde quieres poner «'+DN[vw]+'» (Esc cancela)',4000);
 }
 document.querySelectorAll('.mv-btn').forEach(b=>b.onclick=e=>{e.stopPropagation();iniciarSwap(b.dataset.mv);});
+document.querySelectorAll('.exp-btn').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleMaxVw(b.dataset.exp);});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&maxVw){toggleMaxVw(maxVw);e.stopPropagation();}},true);
 document.querySelectorAll('#grid .pane').forEach(p=>p.addEventListener('click',e=>{
   if(!swapSrc||p.dataset.vw===swapSrc)return;
   e.stopPropagation();e.preventDefault();
@@ -2292,7 +2601,8 @@ dp.addEventListener('pointerdown',e=>{dragged=false;const grip=e.target.closest(
     document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);}
 });
 layoutDist();
-(async()=>{CLIN=(await api.cfgLeer())||{};aplicarTema(CLIN.tema||'dark');if(api.infoEquipo){try{HW_INFO=(await api.infoEquipo())||HW_INFO;}catch{}}aplicarCalidad3D(CLIN.calidad3d||'auto',false);if(Number.isFinite(CLIN.impOp))impOp=clamp(CLIN.impOp,0,1);if(typeof CLIN.impSeguir==='boolean')impSeguir=CLIN.impSeguir;if(distValida(CLIN.dist)){const d=CLIN.dist;DIST={order:[...d.order],vis:{...d.vis},tomas:d.tomas,struct:d.struct,size:d.size};layoutDist();}recientes();drvRefrescar(false);const i=await api.inicial();if(i.vdc)abrirVdc(i.vdc);else if(i.dir)abrirDicom(i.dir);})();
+(async()=>{CLIN=(await api.cfgLeer())||{};aplicarTema(CLIN.tema||'dark');if(api.infoEquipo){try{HW_INFO=(await api.infoEquipo())||HW_INFO;}catch{}}aplicarCalidad3D(CLIN.calidad3d||'auto',false);if(Number.isFinite(CLIN.impOp))impOp=clamp(CLIN.impOp,0,1);if(typeof CLIN.impSeguir==='boolean')impSeguir=CLIN.impSeguir;if(CLIN.sinGuia!==true)$('guiaBar').classList.add('on');
+if(distValida(CLIN.dist)){const d=CLIN.dist;DIST={order:[...d.order],vis:{...d.vis},tomas:d.tomas,struct:d.struct,size:d.size,...(Array.isArray(d.colW)?{colW:[...d.colW]}:{}),...(Array.isArray(d.rowH)?{rowH:[...d.rowH]}:{})};layoutDist();}recientes();drvRefrescar(false);const i=await api.inicial();if(i.vdc)abrirVdc(i.vdc);else if(i.dir)abrirDicom(i.dir);})();
 </script>
 </body>
 </html>

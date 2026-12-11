@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 
 const TOL_HUECO: f64 = 1.5;
 const TOL_INCL: f64 = 0.9998476951563913; // cos(1 deg)
@@ -56,6 +57,48 @@ pub struct LoadedStudy {
     pub vol: Vec<u8>,
 }
 
+fn skip_non_dicom_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    if lower.starts_with('.') {
+        return true;
+    }
+    const SKIP_EXTS: &[&str] = &[
+        ".exe", ".dll", ".msi", ".dmg", ".pkg", ".app", ".so", ".dylib", ".jnilib", ".sys",
+        ".ocx", ".cab", ".bat", ".cmd", ".sh", ".ps1", ".vbs", ".js", ".ts", ".css", ".html",
+        ".htm", ".xml", ".json", ".yaml", ".yml", ".ini", ".cfg", ".conf", ".log", ".txt", ".md",
+        ".rtf", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".png", ".jpg",
+        ".jpeg", ".gif", ".bmp", ".ico", ".svg", ".webp", ".tif", ".tiff", ".mp4", ".mov",
+        ".avi", ".mkv", ".wmv", ".mp3", ".wav", ".ttf", ".otf", ".woff", ".woff2", ".zip",
+        ".rar", ".7z", ".tar", ".gz", ".o3d", ".oim", ".vdc", ".stl", ".ply", ".obj", ".db",
+        ".sqlite", ".lnk", ".url", ".inf", ".chm", ".hlp", ".cur", ".ani", ".lic", ".key",
+        ".pem", ".crt", ".jar", ".class", ".py", ".pyc", ".pak", ".properties", ".plist", ".x32",
+        ".rsrc", ".dcr", ".bfc", ".pf", ".template", ".policy", ".security", ".framework",
+        ".xtra", ".manifest", ".cat", ".mui", ".src",
+    ];
+    SKIP_EXTS.iter().any(|ext| lower.ends_with(ext))
+}
+
+fn is_likely_dicom(path: &Path) -> bool {
+    let Ok(mut f) = fs::File::open(path) else {
+        return false;
+    };
+    let Ok(md) = f.metadata() else { return false };
+    if md.len() < 132 {
+        return false;
+    }
+    use std::io::Read;
+    let mut buf = [0u8; 132];
+    if f.read_exact(&mut buf).is_err() {
+        return false;
+    }
+    if &buf[128..132] == b"DICM" {
+        return true;
+    }
+    // DICOM antiguo sin preámbulo de 128 bytes: suele empezar con grupo 0x0008 (little-endian)
+    let g = u16::from_le_bytes([buf[0], buf[1]]);
+    matches!(g, 0x0002 | 0x0008)
+}
+
 fn walk_files(dir: &Path, out: &mut Vec<PathBuf>) {
     if dir.is_file() {
         out.push(dir.to_path_buf());
@@ -64,12 +107,24 @@ fn walk_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(rd) = fs::read_dir(dir) else { return };
     for entry in rd.flatten() {
         let p = entry.path();
+        let Some(name) = p.file_name().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if name.starts_with('.') || name == "__MACOSX" {
+            continue;
+        }
         if p.is_dir() {
-            walk_files(&p, out);
-        } else if let Some(name) = p.file_name().and_then(|s| s.to_str()) {
-            if !name.starts_with('.') {
-                out.push(p);
+            let lower = name.to_ascii_lowercase();
+            if lower.ends_with(".app")
+                || lower.ends_with(".framework")
+                || lower.ends_with(".xtra")
+                || lower.ends_with(".bundle")
+            {
+                continue;
             }
+            walk_files(&p, out);
+        } else if !skip_non_dicom_name(name) {
+            out.push(p);
         }
     }
 }
@@ -159,38 +214,58 @@ struct SeriesGroup {
     vistos: HashSet<String>,
 }
 
-fn quantize_frame(
-    vals: &[i32],
-    rows: usize,
-    cols: usize,
+fn build_quant_lut(
     slope: f64,
     inter: f64,
     mono1: bool,
     bits_stored: u16,
     signed: bool,
     pad: Option<i32>,
-) -> Vec<u8> {
-    let n = rows * cols;
+) -> [u8; 65536] {
+    let mut lut = [0u8; 65536];
     let bs = if bits_stored > 0 && bits_stored <= 16 {
         bits_stored
     } else {
         16
     };
     let mask = ((1i32 << bs) - 1) as i32;
-    let mut out = vec![0u8; n];
-    for (dst, &raw) in out.iter_mut().zip(vals.iter().take(n)) {
-        let mut v = raw;
+    let scale = slope * (255.0 / 3500.0);
+    let offset = (inter + 500.0) * (255.0 / 3500.0);
+    for idx in 0..65536usize {
+        let raw = if signed {
+            (idx as u16 as i16) as i32
+        } else {
+            idx as i32
+        };
         if let Some(p) = pad {
-            if v == p {
-                *dst = 0;
+            if raw == p {
+                lut[idx] = 0;
                 continue;
             }
         }
-        if mono1 {
-            v = if signed { -1 - v } else { mask - v };
-        }
-        let q = ((v as f64 * slope + inter) + 500.0) / 3500.0 * 255.0;
-        *dst = q.clamp(0.0, 255.0) as u8;
+        let v = if mono1 {
+            if signed { -1 - raw } else { mask - raw }
+        } else {
+            raw
+        };
+        let q = v as f64 * scale + offset;
+        lut[idx] = q.clamp(0.0, 255.0) as u8;
+    }
+    lut
+}
+
+fn quantize_u16_slice(vals: &[u16], n: usize, lut: &[u8; 65536]) -> Vec<u8> {
+    let mut out = vec![0u8; n];
+    for (dst, &raw) in out.iter_mut().zip(vals.iter().take(n)) {
+        *dst = lut[raw as usize];
+    }
+    out
+}
+
+fn quantize_i16_slice(vals: &[i16], n: usize, lut: &[u8; 65536]) -> Vec<u8> {
+    let mut out = vec![0u8; n];
+    for (dst, &raw) in out.iter_mut().zip(vals.iter().take(n)) {
+        *dst = lut[raw as u16 as usize];
     }
     out
 }
@@ -262,18 +337,39 @@ fn remuestrear(
 }
 
 pub fn load_dicom_dir(dir: &Path) -> Result<LoadedStudy, String> {
+    load_dicom_dir_with_progress(dir, |_, _| {})
+}
+
+pub fn load_dicom_dir_with_progress<F>(dir: &Path, on_progress: F) -> Result<LoadedStudy, String>
+where
+    F: Fn(u8, &str) + Sync,
+{
+    on_progress(4, "Buscando archivos DICOM…");
     let mut files = Vec::new();
     walk_files(dir, &mut files);
+    let total_files = files.len().max(1);
 
-    // Pasada 1: leer solo cabeceras en paralelo hasta PixelData (0x7FE0, 0x0010)
+    // Pasada 1: filtrar rápido por cabecera mágica y leer solo cabeceras DICOM en paralelo hasta PixelData
+    on_progress(8, "Leyendo cabeceras DICOM…");
+    let hdr_done = AtomicUsize::new(0);
+    let hdr_last = AtomicU8::new(8);
     let headers: Vec<(PathBuf, Option<DefaultDicomObject>)> = files
         .into_par_iter()
-        .map(|p| {
+        .filter_map(|p| {
+            let done = hdr_done.fetch_add(1, Ordering::Relaxed) + 1;
+            let pct = 8u8 + (((done * 16) / total_files) as u8).min(16);
+            if pct > hdr_last.load(Ordering::Relaxed) && hdr_last.swap(pct, Ordering::Relaxed) < pct
+            {
+                on_progress(pct, "Leyendo cabeceras DICOM…");
+            }
+            if !is_likely_dicom(&p) {
+                return None;
+            }
             let obj = OpenFileOptions::new()
                 .read_until(tags::PIXEL_DATA)
                 .open_file(&p)
                 .ok();
-            (p, obj)
+            Some((p, obj))
         })
         .collect();
 
@@ -542,14 +638,25 @@ pub fn load_dicom_dir(dir: &Path) -> Result<LoadedStudy, String> {
         }
     });
 
-    let decoded_results: Result<Vec<(Vec<u8>, bool)>, String> = s
-        .sl
-        .par_iter()
-        .map(|q| {
-            let ds = open_file(&q.path).map_err(|_| {
+    let total_slices = s.sl.len().max(1);
+    on_progress(26, &format!("Decodificando {total_slices} cortes…"));
+    let dec_done = AtomicUsize::new(0);
+    let dec_last = AtomicU8::new(26);
+
+    // Agrupamos por archivo para abrir cada archivo DICOM UNA SOLA VEZ (clave en multiframe de 400–600 frames)
+    let mut by_path: HashMap<&Path, Vec<(usize, u32)>> = HashMap::new();
+    for (idx, q) in s.sl.iter().enumerate() {
+        by_path.entry(q.path.as_path()).or_default().push((idx, q.frame));
+    }
+    let groups: Vec<(&Path, Vec<(usize, u32)>)> = by_path.into_iter().collect();
+
+    let per_file_results: Result<Vec<Vec<(usize, Vec<u8>, bool)>>, String> = groups
+        .into_par_iter()
+        .map(|(path, items)| {
+            let ds = open_file(path).map_err(|_| {
                 format!(
                     "No se pudo leer el archivo {} de la serie.",
-                    q.path.file_name().and_then(|x| x.to_str()).unwrap_or("DICOM")
+                    path.file_name().and_then(|x| x.to_str()).unwrap_or("DICOM")
                 )
             })?;
             let rows = tag_u16(&ds, tags::ROWS).unwrap_or(s.rows as u16) as usize;
@@ -571,52 +678,61 @@ pub fn load_dicom_dir(dir: &Path) -> Result<LoadedStudy, String> {
             let bits_stored = tag_u16(&ds, tags::BITS_STORED).unwrap_or(16);
             let mono1 = tag_str(&ds, tags::PHOTOMETRIC_INTERPRETATION) == "MONOCHROME1";
             let pad = tag_i32(&ds, tags::PIXEL_PADDING_VALUE);
-
-            let decoded = ds.decode_pixel_data_frame(q.frame).map_err(|e| {
-                format!(
-                    "No se pudo decodificar {}: {e}",
-                    q.path.file_name().and_then(|x| x.to_str()).unwrap_or("DICOM")
-                )
-            })?;
+            let lut = build_quant_lut(slope, inter, mono1, bits_stored, signed, pad);
+            let n = rows * cols;
             let opts = ConvertOptions::new()
                 .with_modality_lut(ModalityLutOption::None)
                 .with_voi_lut(VoiLutOption::Identity);
-            let vals: Vec<i32> = if signed {
-                decoded
-                    .to_vec_with_options::<i16>(&opts)
-                    .map_err(|e| e.to_string())?
-                    .into_iter()
-                    .map(|v| v as i32)
-                    .collect()
-            } else {
-                decoded
-                    .to_vec_with_options::<u16>(&opts)
-                    .map_err(|e| e.to_string())?
-                    .into_iter()
-                    .map(|v| v as i32)
-                    .collect()
-            };
-            let u = quantize_frame(
-                &vals,
-                rows,
-                cols,
-                slope,
-                inter,
-                mono1,
-                bits_stored,
-                signed,
-                pad,
-            );
-            Ok((u, pend_inv))
+            let fname = path.file_name().and_then(|x| x.to_str()).unwrap_or("DICOM");
+
+            items
+                .into_par_iter()
+                .map(|(idx, frame)| {
+                    let decoded = ds
+                        .decode_pixel_data_frame(frame)
+                        .map_err(|e| format!("No se pudo decodificar {fname}: {e}"))?;
+                    let u = if signed {
+                        let vals = decoded
+                            .to_vec_with_options::<i16>(&opts)
+                            .map_err(|e| e.to_string())?;
+                        quantize_i16_slice(&vals, n, &lut)
+                    } else {
+                        let vals = decoded
+                            .to_vec_with_options::<u16>(&opts)
+                            .map_err(|e| e.to_string())?;
+                        quantize_u16_slice(&vals, n, &lut)
+                    };
+                    let done = dec_done.fetch_add(1, Ordering::Relaxed) + 1;
+                    let pct = 26u8 + (((done * 52) / total_slices) as u8).min(52);
+                    if pct > dec_last.load(Ordering::Relaxed)
+                        && dec_last.swap(pct, Ordering::Relaxed) < pct
+                    {
+                        on_progress(pct, &format!("Decodificando cortes ({done}/{total_slices})…"));
+                    }
+                    Ok((idx, u, pend_inv))
+                })
+                .collect()
         })
         .collect();
 
-    let decoded = decoded_results?;
-    let pend_inv = decoded.iter().any(|(_, p)| *p);
-    let slices: Vec<Vec<u8>> = decoded.into_iter().map(|(u, _)| u).collect();
+    let mut ordered: Vec<Option<Vec<u8>>> = vec![None; s.sl.len()];
+    let mut pend_inv = false;
+    for chunk in per_file_results? {
+        for (idx, u, p_inv) in chunk {
+            if p_inv {
+                pend_inv = true;
+            }
+            ordered[idx] = Some(u);
+        }
+    }
+    let slices: Vec<Vec<u8>> = ordered
+        .into_iter()
+        .map(|o| o.unwrap_or_else(|| vec![0u8; s.rows * s.cols]))
+        .collect();
 
     let n = slices.len();
     let (vol, nx, ny, nz, remuestreo) = if remu {
+        on_progress(80, "Ajustando a vóxel cúbico…");
         let (v, nx, ny, nz) = remuestrear(&slices, &zs, s.rows, s.cols, s.pf, s.pc, sp);
         avisos.push(format!(
             "Los cortes venían cada {:.3} mm con píxel de {:.3} × {:.3} mm: se ajustó a vóxel cúbico de {:.3} mm para que las medidas sean correctas.",
@@ -633,12 +749,14 @@ pub fn load_dicom_dir(dir: &Path) -> Result<LoadedStudy, String> {
             }),
         )
     } else {
+        on_progress(80, "Ensamblando volumen 3D…");
         let mut v = Vec::with_capacity(n * s.rows * s.cols);
         for sl in slices {
             v.extend_from_slice(&sl);
         }
         (v, s.cols, s.rows, n, None)
     };
+    on_progress(84, "Verificando volumen…");
 
     let sat: usize = vol.par_iter().filter(|&&b| b == 255).count();
     if s.aprox {

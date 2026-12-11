@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub const REMOTE: &str = "scan3d_drive";
-pub const DEFAULT_FOLDER: &str = "Mac/Escáneres";
+pub const DEFAULT_FOLDER: &str = "Scan3D/Escáneres";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DriveEstado {
