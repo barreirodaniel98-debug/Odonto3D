@@ -1,5 +1,15 @@
 (function () {
   let curSessionId = null;
+  // Casos abiertos en esta pestaña: se avisa al servidor cada 5 minutos que
+  // siguen en uso, para que no los libere cuando haya muchos usuarios.
+  const abiertos = new Set();
+  setInterval(() => {
+    for (const id of abiertos) {
+      fetch('/api/keepalive/' + encodeURIComponent(id), { method: 'POST' })
+        .then((r) => { if (r.status === 404) abiertos.delete(id); })
+        .catch(() => {});
+    }
+  }, 5 * 60 * 1000);
 
   function pickFiles({ accept = '', multiple = false, directory = false } = {}) {
     return new Promise((resolve) => {
@@ -32,16 +42,18 @@
       for (const f of files) fd.append('file', f, f.name);
       const r = await fetch('/api/upload', { method: 'POST', body: fd });
       const j = await r.json().catch(() => ({}));
+      if (r.status === 413 && !j.error) return { error: 'El archivo supera el tamaño máximo permitido por el servidor.' };
       if (!r.ok || j.error) return { error: j.error || 'No se pudo procesar el archivo.' };
       const vr = await fetch('/api/volume/' + encodeURIComponent(j.id));
       if (!vr.ok) return { error: 'No se pudo descargar el volumen procesado.' };
       const buf = await vr.arrayBuffer();
       if (!sec) curSessionId = j.id;
+      abiertos.add(j.id);
       const out = { meta: j.meta, vol: new Uint8Array(buf) };
       if (j.state) out.state = j.state;
       return out;
     } catch (err) {
-      return { error: 'No se pudo conectar con el servidor para abrir el archivo.' };
+      return { error: 'Se perdió la conexión con el servidor al abrir el archivo.' };
     }
   }
 
@@ -136,7 +148,10 @@
     inicial: async () => ({ dir: null, vdc: null }),
     cargaFallo: async () => true,
     sucio: () => {},
-    buscarActualizacion: async () => ({ actual: '1.2.0-web', nueva: false }),
+    buscarActualizacion: async () => ({ actual: 'web', nueva: false }),
+    instalarActualizacion: async () => ({ error: 'La versión web se actualiza en el servidor.' }),
+    reiniciar: async () => location.reload(),
+    onActualizacionProgreso: () => {},
     abrirUrl: (u) => { if (/^https:\/\//.test(u)) window.open(u, '_blank', 'noopener'); },
     infoEquipo: async () => ({ cores: navigator.hardwareConcurrency || 4, ramGb: navigator.deviceMemory || 0 }),
     driveEstado: async () => ({ instalado: false, conectado: false }),

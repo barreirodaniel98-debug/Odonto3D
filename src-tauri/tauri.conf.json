@@ -32,12 +32,24 @@
       "icons/icon.ico"
     ],
     "macOS": {
-      "minimumSystemVersion": "12.0"
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-"
     },
     "windows": {
       "nsis": {
         "languages": ["Spanish"],
         "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "PEGAR_AQUI_LA_CLAVE_PUBLICA_DEL_ACTUALIZADOR",
+      "endpoints": [
+        "https://github.com/barreirodaniel98-debug/Odonto3D/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }
