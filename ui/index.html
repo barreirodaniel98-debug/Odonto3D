@@ -656,38 +656,32 @@ function zoomEn(v,e,f){
   z.x=e.clientX-cx-s2*((e.clientX-cx-z.x)/z.s);z.y=e.clientY-cy-s2*((e.clientY-cy-z.y)/z.s);z.s=s2;if(s2===1){z.x=0;z.y=0;}aplicaZ(v);
 }
 function zoomReset(){for(const k in ZM){ZM[k]={s:1,x:0,y:0};aplicaZ(k);}}
-let holdPanTimer=null,holdPanActive=false;
-function startAutoPan(v,x,y){
-  pan={v,x,y};panPend=null;holdPanActive=true;
-  if(holdPanTimer){clearTimeout(holdPanTimer);holdPanTimer=null;}
-  $(CV[v]).style.cursor='grabbing';
-  $('main').classList.add('pan');
-  if($('bPan'))$('bPan').classList.add('on');
-}
-function stopAutoPan(){
-  if(holdPanTimer){clearTimeout(holdPanTimer);holdPanTimer=null;}
-  if(holdPanActive){
-    holdPanActive=false;
-    if(tool!=='pan'&&!spacePan){
-      $('main').classList.remove('pan');
-      if($('bPan'))$('bPan').classList.remove('on');
-    }
-  }
-}
+let rPanLast=0,rPanMoved=false,rPanTemp=false,rPanBtn=0;
 addEventListener('mousemove',e=>{
   if(panPend&&!pan){
     if(Math.hypot(e.clientX-panPend.x0,e.clientY-panPend.y0)>4){
-      if(ZM[panPend.v].s>1){startAutoPan(panPend.v,panPend.x0,panPend.y0);}
-      else{if(holdPanTimer){clearTimeout(holdPanTimer);holdPanTimer=null;}}
+      pan={v:panPend.v,x:panPend.x0,y:panPend.y0};panPend=null;$(CV[pan.v]).style.cursor='grabbing';
     }
   }
-  if(pan){const z=ZM[pan.v];z.x+=e.clientX-pan.x;z.y+=e.clientY-pan.y;pan.x=e.clientX;pan.y=e.clientY;aplicaZ(pan.v);}
+  if(pan){
+    if(Math.hypot(e.clientX-pan.x,e.clientY-pan.y)>2)rPanMoved=true;
+    const z=ZM[pan.v];z.x+=e.clientX-pan.x;z.y+=e.clientY-pan.y;pan.x=e.clientX;pan.y=e.clientY;aplicaZ(pan.v);
+  }
 });
 addEventListener('mouseup',()=>{
-  if(holdPanTimer){clearTimeout(holdPanTimer);holdPanTimer=null;}
   if(panPend){const t=panPend.tap;panPend=null;t();}
-  if(pan){$(CV[pan.v]).style.cursor='';pan=null;}
-  stopAutoPan();
+  if(pan){
+    $(CV[pan.v]).style.cursor='';pan=null;
+    if(rPanTemp){
+      rPanTemp=false;
+      if(tool!=='pan'&&!spacePan){$('main').classList.remove('pan');if($('bPan'))$('bPan').classList.remove('on');}
+    }
+    if(rPanBtn===2&&!rPanMoved){
+      const now=Date.now();
+      if(now-rPanLast<380){rPanLast=0;$('bPan').click();}else rPanLast=now;
+    }else if(rPanBtn===2)rPanLast=0;
+    rPanBtn=0;
+  }
   if(dragImp){dragImp=null;touch();panelImp();}
   if(GZ.drag){GZ.drag=null;touch();panelImp();render();}
 });
@@ -696,19 +690,18 @@ function bind(v,onClick,onWheel){
   const f=e=>{const[p,q]=pos(cv,e);onClick(p,q);renderSoon();};
   cv.addEventListener('contextmenu',e=>e.preventDefault());
   cv.addEventListener('mousedown',e=>{if(!vol)return;
-    if(e.button!==0||tool==='pan'||spacePan){pan={v,x:e.clientX,y:e.clientY};cv.style.cursor='grabbing';e.preventDefault();return;}
+    if(e.button!==0||tool==='pan'||spacePan){
+      pan={v,x:e.clientX,y:e.clientY};rPanMoved=false;rPanBtn=e.button;cv.style.cursor='grabbing';
+      if(e.button!==0&&tool!=='pan'&&!spacePan){rPanTemp=true;$('main').classList.add('pan');if($('bPan'))$('bPan').classList.add('on');}
+      e.preventDefault();return;
+    }
     const[p,q]=pos(cv,e);
     if(!tool||tool==='imp'||tool==='cor'){
       const g=selImp&&gzHit(v,p,q);if(g){GZ.drag={...g,v,id:selImp,part:selPart};cv.style.cursor='grabbing';return;}
       if(!tool){const h=hitImp(v,p,q);if(h){selecciona(v,p,q,h);openPanel('imp');return;}}
     }
-    // Mantener clic ~280 ms (o arrastrar con zoom activo) cambia temporalmente a Mano y regresa al soltar
-    const tapAction=tool?(()=>toolClick(v,p,q)):(()=>f(e));
-    if(!(v==='A'&&tracing)){
-      panPend={v,x0:e.clientX,y0:e.clientY,tap:tapAction};
-      holdPanTimer=setTimeout(()=>{if(panPend&&panPend.v===v)startAutoPan(v,panPend.x0,panPend.y0);},280);
-      e.preventDefault();return;
-    }
+    if(tool){toolClick(v,p,q);return;}
+    if(ZM[v].s>1&&!(v==='A'&&tracing)){panPend={v,x0:e.clientX,y0:e.clientY,tap:()=>f(e)};e.preventDefault();return;}
     down=true;f(e);});
   cv.addEventListener('mouseleave',()=>{if(GZ.hover){GZ.hover=null;renderSoon();}});
   addEventListener('mouseup',()=>down=false);
