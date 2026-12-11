@@ -63,8 +63,11 @@ label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[
 .p3-hud input[type=range]{width:84px;accent-color:var(--ac)}
 .ruler .pane canvas{cursor:copy}
 .pane .t,.pane .i{z-index:2}
-#clin,#ayuda,#drvDlg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:15;display:flex;align-items:center;justify-content:center}
-#clin.off,#ayuda.off,#drvDlg.off{display:none}
+#clin,#ayuda,#drvDlg,#updDlg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:15;display:flex;align-items:center;justify-content:center}
+#clin.off,#ayuda.off,#drvDlg.off,#updDlg.off{display:none}
+#updNotas{white-space:pre-wrap;max-height:180px;overflow:auto;background:#14161a;border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0;font-size:12px}
+#updNotas:empty{display:none}
+#updBar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0 4px}#updBar>i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
 .atajos{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin:10px 0}.atajos div{display:flex;gap:10px;align-items:baseline}.atajos b{min-width:62px;color:var(--ac);font-weight:600;white-space:nowrap}.atajos span{color:var(--tx)}.mbox{width:480px;max-width:94vw;max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
 .mbox h3{margin:0 0 6px}.mbox label{display:block;margin-top:10px}.mbox p{color:var(--mut);margin:0 0 4px}
 .imgs{display:flex;gap:14px;margin-top:12px}.imgs>div{flex:1;background:#14161a;border:1px solid var(--line);border-radius:8px;padding:8px}
@@ -415,6 +418,13 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
  <div class="row" style="margin-top:16px"><button id="drvDlgNo">Cancelar</button><button id="drvDlgOk" class="pri">Aceptar</button></div>
 </div></div>
 <datalist id="hall"><option value="Lesión periapical"><option value="Caries"><option value="Fractura radicular"><option value="Fractura coronaria"><option value="Reabsorción radicular"><option value="Pérdida ósea"><option value="Diente retenido / impactado"><option value="Diente supernumerario"><option value="Quiste / lesión radiolúcida"><option value="Engrosamiento mucoso del seno"><option value="Tratamiento de conducto"><option value="Restauración / corona"><option value="Implante"><option value="Defecto óseo"><option value="Conducto dentario"><option value="Agujero mentoniano"><option value="Otro hallazgo"></datalist>
+<div id="updDlg" class="off"><div class="mbox" style="width:460px">
+ <h3 id="updTit">Hay una versión nueva</h3>
+ <p id="updTxt"></p>
+ <div id="updNotas"></div>
+ <div id="updProg" style="display:none"><div id="updBar"><i></i></div><p id="updEst">Descargando…</p></div>
+ <div class="row" style="margin-top:12px" id="updBtns"><button id="updLuego">Más tarde</button><button id="updSi" class="pri">Actualizar ahora</button></div>
+</div></div>
 <div id="ayuda" class="off"><div class="mbox" style="width:560px">
  <h3>Atajos de teclado</h3>
  <div class="atajos">
@@ -1390,17 +1400,53 @@ function cmpAlinea(){if(!CB)return;const s=Math.round((400+500)/3500*255),A=masa
   window._cierraPopDrive=wirePop($('bDrive'),$('popDrive'),290);}
 
 // ---- ayuda y actualizaciones ----
+let UPD=null,updInstalando=false;
+const UPD_POSPONER_MS=24*60*60*1000;
 async function actualizar(avisar){
-  const r=await api.buscarActualizacion();
+  let r;try{r=await api.buscarActualizacion();}catch{if(avisar)toast('No se pudo buscar actualizaciones',3500);return;}
   if(r.actual)$('upd').textContent='Versión '+r.actual;
   if(r.error){if(avisar)toast(r.error+' (versión instalada '+r.actual+')',4500);return;}
-  if(r.nueva){const e=$('upd');e.textContent='Versión '+r.actual+' · Hay una versión nueva ('+r.ultima+'). ';const a=h('a',{textContent:'Descargar',href:'#',style:'color:var(--ac)',on:{click:ev=>{ev.preventDefault();api.abrirUrl(r.url);}}});e.append(a);if(avisar)toast('Versión '+r.ultima+' disponible; instalada '+r.actual,5000);}
-  else if(avisar)toast('Ya tienes la última versión ('+r.actual+')',3500);
+  if(!r.nueva){if(avisar)toast('Ya tienes la última versión ('+r.actual+')',3500);return;}
+  UPD=r;
+  const e=$('upd');e.textContent='Versión '+r.actual+' · Hay una versión nueva ('+r.ultima+'). ';
+  e.append(h('a',{textContent:r.auto?'Actualizar':'Descargar',href:'#',style:'color:var(--ac)',on:{click:ev=>{ev.preventDefault();ofrecerActualizacion();}}}));
+  // Al buscar solo (al abrir y cada 6 h) se pregunta una vez; «Más tarde» calla esa versión por 24 h.
+  let pos={};try{pos=JSON.parse(localStorage.getItem('scan3d_upd_pospuesta')||'{}');}catch{}
+  if(avisar||pos.v!==r.ultima||Date.now()-(pos.t||0)>UPD_POSPONER_MS)ofrecerActualizacion();
 }
+function ofrecerActualizacion(){
+  const r=UPD;if(!r||updInstalando)return;
+  $('updTit').textContent='Hay una versión nueva de Scan 3D';
+  $('updTxt').textContent='Tienes la '+r.actual+' y está disponible la '+r.ultima+'. '+(r.auto?'Se descarga, se verifica su firma y se instala; luego la app se reinicia.':'Se abrirá la página de descarga para instalarla a mano.');
+  $('updNotas').textContent=r.notas||'';
+  $('updProg').style.display='none';$('updBtns').style.display='';
+  $('updSi').textContent=r.auto?'Actualizar ahora':'Ir a la descarga';
+  $('updDlg').classList.remove('off');
+}
+async function instalarActualizacion(){
+  const r=UPD;if(!r)return;
+  if(!r.auto){api.abrirUrl(r.url);$('updDlg').classList.add('off');return;}
+  if(dirty&&!confirm('Hay cambios sin guardar en este caso. Al actualizar, la app se reinicia y esos cambios se pierden. ¿Actualizar igual?'))return;
+  updInstalando=true;$('updBtns').style.display='none';$('updProg').style.display='';$('updEst').textContent='Descargando…';$('updBar').firstChild.style.width='0';
+  const res=await api.instalarActualizacion().catch(e=>({error:String(e)}));
+  updInstalando=false;
+  if(res&&res.error){
+    $('updEst').textContent=res.error+' Puedes descargarla a mano desde la página de versiones.';
+    $('updBtns').style.display='';$('updSi').textContent='Ir a la descarga';UPD={...r,auto:false};return;
+  }
+  $('updEst').textContent='Actualización instalada. Reiniciando…';$('updBar').firstChild.style.width='100%';
+  setTimeout(()=>api.reiniciar(),800);
+}
+api.onActualizacionProgreso&&api.onActualizacionProgreso(p=>{
+  if(p&&p.total){const pc=Math.min(100,Math.round(p.bajado/p.total*100));$('updBar').firstChild.style.width=pc+'%';$('updEst').textContent='Descargando… '+pc+'% de '+(p.total/1048576).toFixed(0)+' MB';}
+  else if(p)$('updEst').textContent='Descargando… '+(p.bajado/1048576).toFixed(0)+' MB';
+});
+$('updSi').onclick=instalarActualizacion;
+$('updLuego').onclick=()=>{if(UPD)try{localStorage.setItem('scan3d_upd_pospuesta',JSON.stringify({v:UPD.ultima,t:Date.now()}));}catch{}$('updDlg').classList.add('off');};
 const abrirAyuda=async()=>{$('ayuda').classList.remove('off');try{const r=await api.buscarActualizacion();$('verTxt').textContent='Versión instalada '+(r.actual||'');}catch{}};
 $('bAyuda').onclick=abrirAyuda;$('ayCerrar').onclick=()=>$('ayuda').classList.add('off');$('bBuscarAct').onclick=()=>actualizar(true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ayuda').classList.contains('off')){$('ayuda').classList.add('off');e.stopPropagation();}else if((e.metaKey||e.ctrlKey)&&e.key==='/'){e.preventDefault();abrirAyuda();}},true);
-setTimeout(()=>actualizar(false),6000);
+setTimeout(()=>actualizar(false),6000);setInterval(()=>actualizar(false),6*60*60*1000);
 $('bUn').onclick=deshacer;$('bRe').onclick=rehacer;$('bCmp').onclick=cmpAbrir;$('cmD').onclick=()=>cmpCarga('d');$('cmO').onclick=()=>cmpCarga('o');$('cmA').onclick=cmpAlinea;$('cmM').onchange=cmpRender;
 ['cmx','cmy','cmz'].forEach(i=>$(i).oninput=cmpRender);$('cmX').onclick=()=>{$('cmpv').classList.remove('on');CB=null;};
 // ---- exportar STL (malla en mm para impresión 3D o guías): hueso/dientes por tetraedros marchantes + implantes y nervio ----

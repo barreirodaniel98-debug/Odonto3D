@@ -20,8 +20,12 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_updater::UpdaterExt;
 
-const REPO: &str = "barreirodaniel98-debug/odontos-imagen";
+/// Repositorio donde se publican las versiones de Scan 3D (pestaña Releases).
+/// Ojo: odontos-imagen es otro programa (visor Electron); no mezclar sus versiones.
+/// La consulta es anónima, así que solo funciona si este repositorio es público.
+const REPO: &str = "barreirodaniel98-debug/Odonto3D";
 
 #[derive(Clone)]
 struct OpenCase {
@@ -923,9 +927,80 @@ fn parse_semver(v: &str) -> (u32, u32, u32) {
     )
 }
 
+/// Busca una versión nueva. Primero usa el actualizador automático (que puede
+/// descargar e instalar solo, con firma verificada). Si no está disponible
+/// (por ejemplo, la versión publicada no trae `latest.json`), cae al aviso
+/// manual que abre la página de descarga.
 #[tauri::command]
 async fn buscar_actualizacion(app: AppHandle) -> Value {
     let actual = app.package_info().version.to_string();
+    match app.updater() {
+        Ok(updater) => match updater.check().await {
+            Ok(Some(upd)) => {
+                let notas = upd
+                    .body
+                    .clone()
+                    .unwrap_or_default()
+                    .chars()
+                    .take(600)
+                    .collect::<String>();
+                return json!({
+                    "actual": actual,
+                    "ultima": upd.version,
+                    "nueva": true,
+                    "auto": true,
+                    "url": format!("https://github.com/{REPO}/releases/latest"),
+                    "notas": notas
+                });
+            }
+            Ok(None) => {
+                return json!({ "actual": actual, "ultima": actual, "nueva": false, "auto": true });
+            }
+            Err(e) => eprintln!("Actualizador automático no disponible: {e}"),
+        },
+        Err(e) => eprintln!("Actualizador automático no configurado: {e}"),
+    }
+    buscar_actualizacion_manual(actual).await
+}
+
+/// Descarga e instala la versión nueva (la firma se verifica antes de instalar).
+/// En Windows el instalador cierra la app; en Mac hay que reiniciar después.
+#[tauri::command]
+async fn instalar_actualizacion(app: AppHandle) -> Value {
+    let upd = match app.updater().map_err(|e| e.to_string()) {
+        Ok(u) => match u.check().await {
+            Ok(Some(upd)) => upd,
+            Ok(None) => return json!({ "error": "Ya tienes la última versión." }),
+            Err(e) => return json!({ "error": format!("No se pudo buscar la actualización: {e}") }),
+        },
+        Err(e) => return json!({ "error": format!("Actualizador no disponible: {e}") }),
+    };
+    let emisor = app.clone();
+    let mut bajado: u64 = 0;
+    let res = upd
+        .download_and_install(
+            move |chunk, total| {
+                bajado += chunk as u64;
+                let _ = emisor.emit(
+                    "actualizacion-progreso",
+                    json!({ "bajado": bajado, "total": total }),
+                );
+            },
+            || {},
+        )
+        .await;
+    match res {
+        Ok(()) => json!({ "ok": true, "version": upd.version }),
+        Err(e) => json!({ "error": format!("No se pudo instalar la actualización: {e}") }),
+    }
+}
+
+#[tauri::command]
+fn reiniciar(app: AppHandle) {
+    app.restart();
+}
+
+async fn buscar_actualizacion_manual(actual: String) -> Value {
     let client = match reqwest::Client::builder()
         .user_agent("Scan-3D")
         .build()
@@ -934,7 +1009,13 @@ async fn buscar_actualizacion(app: AppHandle) -> Value {
         Err(_) => return json!({ "error": "Sin conexión", "actual": actual }),
     };
     let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
-    match client.get(url).send().await {
+    match client
+        .get(url)
+        .header("Accept", "application/vnd.github+json")
+        .timeout(std::time::Duration::from_secs(10))
+        .send()
+        .await
+    {
         Ok(r) if r.status().is_success() => {
             if let Ok(j) = r.json::<Value>().await {
                 let ver = j
@@ -958,6 +1039,7 @@ async fn buscar_actualizacion(app: AppHandle) -> Value {
                 json!({
                     "actual": actual,
                     "ultima": ver,
+                    "auto": false,
                     "nueva": !ver.is_empty() && parse_semver(&ver) > parse_semver(&actual),
                     "url": html_url,
                     "notas": notas
@@ -1108,6 +1190,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(state)
         .setup(|app| {
             let handle = app.handle();
@@ -1145,6 +1228,8 @@ fn main() {
             carga_fallo,
             sucio,
             buscar_actualizacion,
+            instalar_actualizacion,
+            reiniciar,
             abrir_url,
             info_equipo,
             drive_estado,
