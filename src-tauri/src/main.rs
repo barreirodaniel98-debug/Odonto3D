@@ -910,6 +910,19 @@ fn sucio(state: State<'_, AppState>, v: bool) {
     state.sucio.store(v, Ordering::Relaxed);
 }
 
+fn parse_semver(v: &str) -> (u32, u32, u32) {
+    let mut it = v
+        .trim()
+        .trim_start_matches('v')
+        .split('.')
+        .map(|s| s.parse::<u32>().unwrap_or(0));
+    (
+        it.next().unwrap_or(0),
+        it.next().unwrap_or(0),
+        it.next().unwrap_or(0),
+    )
+}
+
 #[tauri::command]
 async fn buscar_actualizacion(app: AppHandle) -> Value {
     let actual = app.package_info().version.to_string();
@@ -945,7 +958,7 @@ async fn buscar_actualizacion(app: AppHandle) -> Value {
                 json!({
                     "actual": actual,
                     "ultima": ver,
-                    "nueva": ver != actual && !ver.is_empty(),
+                    "nueva": !ver.is_empty() && parse_semver(&ver) > parse_semver(&actual),
                     "url": html_url,
                     "notas": notas
                 })

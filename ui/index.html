@@ -73,9 +73,14 @@ label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[
 #ptxt{position:fixed;z-index:12;background:#0f1115;color:var(--tx);border:1px solid #ff7ab8;border-radius:6px;padding:5px 8px;width:200px}
 .pane .t{position:absolute;left:8px;top:7px;color:var(--mut);font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;pointer-events:none}
 .pane .i{position:absolute;left:6px;bottom:5px;color:var(--mut);font-size:11px;pointer-events:none;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:4px}.pane .i:empty{display:none}
-.cam{position:absolute;right:6px;top:4px;z-index:2;display:flex;align-items:center;gap:4px;padding:3px 8px;font-size:11px;background:rgba(38,42,50,.92);color:var(--mut)}
-.cam .ic{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.cam:hover{color:var(--tx)}
+.cam{position:absolute;right:6px;top:6px;z-index:4;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border-radius:8px;background:rgba(24,27,34,.82);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cam .ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cam:hover{color:#fff;border-color:var(--ac);background:rgba(24,27,34,.96)}
+.v-rail{position:absolute;right:6px;top:40px;bottom:10px;width:28px;z-index:4;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+.v-sl{-webkit-appearance:slider-vertical;appearance:none;writing-mode:vertical-lr;direction:rtl;width:18px;height:100%;max-height:240px;margin:0;padding:0;background:transparent;cursor:ns-resize;accent-color:var(--ac);opacity:.72;transition:opacity .15s}
+.v-sl:hover,.v-sl:active{opacity:1}
+.pane canvas{max-width:calc(100% - 34px);max-height:100%}
+.pane.p3 canvas{max-width:100%}
 /* Tomas guardadas (fila de abajo) */
 #tomas{flex:none;height:104px;margin:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px 8px;display:flex;flex-direction:column;gap:5px}
 #tomas h6{margin:0;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);display:flex;gap:8px;align-items:center}
@@ -359,12 +364,12 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
  <div id="tip" role="tooltip" hidden></div>
  <div id="main">
   <div id="area"><div id="grid">
-   <div class="pane" data-vw="axial"><span class="t">Axial</span><button class="cam" data-v="A"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i" id="iA"></span><canvas id="cA"></canvas></div>
-   <div class="pane" data-vw="pano"><span class="t">Panorámica</span><button class="cam" data-v="P"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i" id="iP"></span><canvas id="cP"></canvas></div>
-   <div class="pane" data-vw="tx"><span class="t">Transversal</span><button class="cam" data-v="X"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i" id="iX"></span><canvas id="cX"></canvas></div>
-   <div class="pane" data-vw="cor"><span class="t">Coronal</span><button class="cam" data-v="C"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i" id="iC"></span><canvas id="cC"></canvas></div>
-   <div class="pane" data-vw="sag"><span class="t">Sagital</span><button class="cam" data-v="S"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i" id="iS"></span><canvas id="cS"></canvas></div>
-   <div class="pane p3" data-vw="3d"><span class="t">Vista 3D</span><button class="cam" data-v="T"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i">arrastre para girar</span><canvas id="cT"></canvas><div class="p3-hud" id="p3Hud"><div class="seg"><button type="button" class="on" data-v3e="hueso">Hueso</button><button type="button" data-v3e="rx">Rayos X</button><button type="button" data-v3e="trans">Translúcido</button><button type="button" data-v3e="mip">MIP</button></div><label>Densidad <input type="range" id="p3t" min="-200" max="2200" step="25" value="400"></label><label id="p3OpWrap" style="display:none;margin-left:4px">Opacidad <input type="range" id="p3op" min="10" max="100" step="5" value="55"></label></div></div>
+   <div class="pane" data-vw="axial"><span class="t">Axial</span><button class="cam" data-v="A" title="Capturar corte Axial"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slA" min="0" max="1" value="0" title="Desplazar corte Axial (Z)"></div><span class="i" id="iA"></span><canvas id="cA"></canvas></div>
+   <div class="pane" data-vw="pano"><span class="t">Panorámica</span><button class="cam" data-v="P" title="Capturar Panorámica"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slP" min="0" max="1" value="0" title="Recorrer Panorámica (arcada)"></div><span class="i" id="iP"></span><canvas id="cP"></canvas></div>
+   <div class="pane" data-vw="tx"><span class="t">Transversal</span><button class="cam" data-v="X" title="Capturar corte Transversal"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slX" min="0" max="1" value="0" title="Recorrer arcada (Transversal)"></div><span class="i" id="iX"></span><canvas id="cX"></canvas></div>
+   <div class="pane" data-vw="cor"><span class="t">Coronal</span><button class="cam" data-v="C" title="Capturar corte Coronal"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slC" min="0" max="1" value="0" title="Desplazar corte Coronal (Y)"></div><span class="i" id="iC"></span><canvas id="cC"></canvas></div>
+   <div class="pane" data-vw="sag"><span class="t">Sagital</span><button class="cam" data-v="S" title="Capturar corte Sagital"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slS" min="0" max="1" value="0" title="Desplazar corte Sagital (X)"></div><span class="i" id="iS"></span><canvas id="cS"></canvas></div>
+   <div class="pane p3" data-vw="3d"><span class="t">Vista 3D</span><button class="cam" data-v="T" title="Capturar Vista 3D"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><span class="i">arrastre para girar</span><canvas id="cT"></canvas><div class="p3-hud" id="p3Hud"><div class="seg"><button type="button" class="on" data-v3e="hueso">Hueso</button><button type="button" data-v3e="rx">Rayos X</button><button type="button" data-v3e="trans">Translúcido</button><button type="button" data-v3e="mip">MIP</button></div><label>Densidad <input type="range" id="p3t" min="-200" max="2200" step="25" value="400"></label><label id="p3OpWrap" style="display:none;margin-left:4px">Opacidad <input type="range" id="p3op" min="10" max="100" step="5" value="55"></label></div></div>
   </div><div id="tomas"></div></div>
   <aside id="side" class="off">
    <div id="tabs"><button data-t="tomas">Tomas</button><button data-t="med">Medidas</button><button data-t="imp">Implantes</button><button data-t="notas">Apuntes</button></div>
@@ -625,8 +630,23 @@ function infoCaso(hint){
   $('infoN').textContent=CASE.nombre||M.nombre;$('infoM').textContent=mx+r+' '+UNI()+' · '+nx+'×'+ny+'×'+nz;
   const t=hint||pz;$('info').textContent=t;$('infoI').style.display=t?'':'none';
 }
+function syncPaneSliders(){
+  if(!vol)return;
+  const sA=$('slA'),sC=$('slC'),sS=$('slS'),sX=$('slX'),sP=$('slP');
+  if(sA){sA.max=Math.max(0,nz-1);sA.value=Z;}
+  if(sC){sC.max=Math.max(0,ny-1);sC.value=Y;}
+  if(sS){sS.max=Math.max(0,nx-1);sS.value=X;}
+  if(sX){const n=curve?Math.max(0,curve.length-1):0;sX.max=n;sX.value=clamp(ai,0,n);sX.disabled=!n;}
+  if(sP){const n=curve?Math.max(0,curve.length-1):0;sP.max=n;sP.value=clamp(ai,0,n);sP.disabled=!n;}
+}
+if($('slA'))$('slA').oninput=()=>{Z=clamp(+$('slA').value,0,nz-1);renderSoon();};
+if($('slC'))$('slC').oninput=()=>{Y=clamp(+$('slC').value,0,ny-1);renderSoon();};
+if($('slS'))$('slS').oninput=()=>{X=clamp(+$('slS').value,0,nx-1);renderSoon();};
+if($('slX'))$('slX').oninput=()=>{if(curve)goAi(+$('slX').value);};
+if($('slP'))$('slP').oninput=()=>{if(curve)goAi(+$('slP').value);};
 function render(){if(!vol)return;mkLut();
   if(!Number.isFinite(X))X=nx>>1;if(!Number.isFinite(Y))Y=ny>>1;if(!Number.isFinite(Z))Z=nz>>1;if(!Number.isFinite(ai))ai=0;
+  syncPaneSliders();
   for(const k in R){if(!DIST.vis[VK[k]])continue;try{R[k]();}catch(e){console.error('vista '+k,e);if(Date.now()-falloT>6000){falloT=Date.now();toast('Una vista falló al dibujarse ('+NOM[k]+'). Las demás siguen. Si se repite, avísame.',5000);}}}
   infoCaso((tool?({pan:'Mano: arrastra para encuadrar la imagen (Esc cancela)',len:'Regla: clic en el punto inicial y en el final',ang:'Ángulo: clic en un extremo, en el vértice y en el otro extremo',arr:'Hallazgo: clic en el inicio y en la punta de la flecha, luego escribe qué es (o elige de la lista)',imp:'Implante: clic donde va · arrastra el cuerpo para mover o los puntos azul/blanco para inclinar',cor:'Corona: clic donde va · arrastra para mover o los puntos para inclinar',pol:'Área: clic en cada vértice; cierra haciendo clic en el primer punto (o Enter)',ner:'Nervio: haz clic sobre el conducto en el corte transversal o en la panorámica, de atrás hacia adelante; cada clic agrega un punto',eva:'Evaluar: clic en el centro de la cresta para medir alto y ancho óseo'}[tool]+' (Esc cancela)'):tracing?'Haz clic sobre la arcada en el corte axial (mínimo 2 puntos)':''));}
 
@@ -1258,7 +1278,7 @@ $('v3m').onchange=()=>{if($('v3m').value!=='t'&&!SEGM){const n=segmentar();if(n=
 {const cv=$('c3');let dr=null;
   cv.addEventListener('mousedown',e=>{dr=[e.clientX,e.clientY];cv.style.cursor='grabbing';});
   addEventListener('mouseup',()=>{if(dr){dr=null;$('c3').style.cursor='grab';}});
-  addEventListener('mousemove',e=>{if(!dr)return;V3.yaw-=(e.clientX-dr[0])*0.01;V3.pitch=clamp(V3.pitch+(e.clientY-dr[1])*0.01,-1.5708,1.5708);dr=[e.clientX,e.clientY];v3Render(200);v3Soon();});
+  addEventListener('mousemove',e=>{if(!dr)return;V3.yaw+=(e.clientX-dr[0])*0.01;V3.pitch=clamp(V3.pitch+(e.clientY-dr[1])*0.01,-1.5708,1.5708);dr=[e.clientX,e.clientY];v3Render(200);v3Soon();});
   cv.addEventListener('wheel',e=>{e.preventDefault();V3.zoom=clamp(V3.zoom*(e.deltaY<0?1.12:1/1.12),0.5,5);v3Render(220);v3Soon();},{passive:false});}
 function v3Captura(){v3Render(900);CASE.tomas.push({id:uid(),v:'T',k:null,info:'umbral '+$('v3t').value+' HU',fecha:new Date().toISOString(),nota:'',incluir:true,png:$('c3').toDataURL('image/png'),medidas:[]});v3Render(560);touch();panel();toast('Captura 3D guardada en el caso');}
 $('v3c').onclick=v3Captura;
@@ -2128,7 +2148,7 @@ function v3PaneSoon(ms=700){clearTimeout(v3pT);v3pT=setTimeout(()=>{
 {const cv=$('cT');let dr=null,q=0;
   cv.addEventListener('mousedown',e=>{if(e.button!==0||!vol)return;dr=[e.clientX,e.clientY];cv.style.cursor='grabbing';e.preventDefault();});
   addEventListener('mouseup',()=>{if(!dr)return;dr=null;cv.style.cursor='';v3PaneSoon(30);});
-  addEventListener('mousemove',e=>{if(!dr)return;V3.yaw-=(e.clientX-dr[0])*0.01;V3.pitch=clamp(V3.pitch+(e.clientY-dr[1])*0.01,-1.5708,1.5708);dr=[e.clientX,e.clientY];
+  addEventListener('mousemove',e=>{if(!dr)return;V3.yaw+=(e.clientX-dr[0])*0.01;V3.pitch=clamp(V3.pitch+(e.clientY-dr[1])*0.01,-1.5708,1.5708);dr=[e.clientX,e.clientY];
     if(!q)q=requestAnimationFrame(()=>{q=0;if(dr)v3Pane(200);});});}
 $('v3x').addEventListener('click',()=>v3PaneSoon());addEventListener('keydown',e=>{if(e.key==='Escape')v3PaneSoon();},true);
 // ---- panel «Distribución» ----
