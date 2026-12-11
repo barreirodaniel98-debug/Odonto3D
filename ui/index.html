@@ -76,6 +76,17 @@ label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[
 .cam{position:absolute;right:6px;top:6px;z-index:4;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border-radius:8px;background:rgba(24,27,34,.82);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .cam .ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cam:hover{color:#fff;border-color:var(--ac);background:rgba(24,27,34,.96)}
+.mv-btn{position:absolute;right:38px;top:6px;z-index:4;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border-radius:8px;background:rgba(24,27,34,.82);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;font-size:13px;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mv-btn:hover,.mv-btn.on{color:var(--ac-tx);background:var(--ac);border-color:var(--ac)}
+.pane.swap-src{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset}
+.pane.swap-dst{cursor:pointer}
+.pane.swap-dst::after{content:"Clic aquí para mover";position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(10,16,26,.58);color:#fff;font-size:14px;font-weight:700;letter-spacing:.01em;border:2px dashed var(--ac);border-radius:8px;backdrop-filter:blur(2px)}
+.pane.swap-dst:hover::after{background:rgba(2,132,199,.38)}
+#dp .tpl-wrap{position:relative}
+#dp .tpl-del{position:absolute;top:4px;right:4px;z-index:2;width:20px;height:20px;padding:0;border-radius:6px;border:0;background:rgba(0,0,0,.55);color:#e2e8f0;font-size:11px;display:grid;place-items:center}
+#dp .tpl-del:hover{background:#dc2626;color:#fff}
+#dp .btn-save-pre{width:100%;margin-top:8px;height:36px;border-radius:9px;background:var(--card2);border:1px dashed var(--ac);color:var(--ac);font-weight:600;font-size:12.5px}
+#dp .btn-save-pre:hover{background:var(--ac);color:var(--ac-tx);border-style:solid}
 .v-rail{position:absolute;right:6px;top:40px;bottom:10px;width:28px;z-index:4;display:flex;align-items:center;justify-content:center;pointer-events:auto}
 .v-sl{-webkit-appearance:slider-vertical;appearance:none;writing-mode:vertical-lr;direction:rtl;width:18px;height:100%;max-height:240px;margin:0;padding:0;background:transparent;cursor:ns-resize;accent-color:var(--ac);opacity:.72;transition:opacity .15s}
 .v-sl:hover,.v-sl:active{opacity:1}
@@ -364,12 +375,12 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
  <div id="tip" role="tooltip" hidden></div>
  <div id="main">
   <div id="area"><div id="grid">
-   <div class="pane" data-vw="axial"><span class="t">Axial</span><button class="cam" data-v="A" title="Capturar corte Axial"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slA" min="0" max="1" value="0" title="Desplazar corte Axial (Z)"></div><span class="i" id="iA"></span><canvas id="cA"></canvas></div>
-   <div class="pane" data-vw="pano"><span class="t">Panorámica</span><button class="cam" data-v="P" title="Capturar Panorámica"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slP" min="0" max="1" value="0" title="Recorrer Panorámica (arcada)"></div><span class="i" id="iP"></span><canvas id="cP"></canvas></div>
-   <div class="pane" data-vw="tx"><span class="t">Transversal</span><button class="cam" data-v="X" title="Capturar corte Transversal"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slX" min="0" max="1" value="0" title="Recorrer arcada (Transversal)"></div><span class="i" id="iX"></span><canvas id="cX"></canvas></div>
-   <div class="pane" data-vw="cor"><span class="t">Coronal</span><button class="cam" data-v="C" title="Capturar corte Coronal"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slC" min="0" max="1" value="0" title="Desplazar corte Coronal (Y)"></div><span class="i" id="iC"></span><canvas id="cC"></canvas></div>
-   <div class="pane" data-vw="sag"><span class="t">Sagital</span><button class="cam" data-v="S" title="Capturar corte Sagital"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slS" min="0" max="1" value="0" title="Desplazar corte Sagital (X)"></div><span class="i" id="iS"></span><canvas id="cS"></canvas></div>
-   <div class="pane p3" data-vw="3d"><span class="t">Vista 3D</span><button class="cam" data-v="T" title="Capturar Vista 3D"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><span class="i">arrastre para girar</span><canvas id="cT"></canvas><div class="p3-hud" id="p3Hud"><div class="seg"><button type="button" class="on" data-v3e="hueso">Hueso</button><button type="button" data-v3e="rx">Rayos X</button><button type="button" data-v3e="trans">Translúcido</button><button type="button" data-v3e="mip">MIP</button></div><label>Densidad <input type="range" id="p3t" min="-200" max="2200" step="25" value="400"></label><label id="p3OpWrap" style="display:none;margin-left:4px">Opacidad <input type="range" id="p3op" min="10" max="100" step="5" value="55"></label></div></div>
+   <div class="pane" data-vw="axial"><span class="t">Axial</span><button class="mv-btn" data-mv="axial" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="A" title="Capturar corte Axial"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slA" min="0" max="1" value="0" title="Desplazar corte Axial (Z)"></div><span class="i" id="iA"></span><canvas id="cA"></canvas></div>
+   <div class="pane" data-vw="pano"><span class="t">Panorámica</span><button class="mv-btn" data-mv="pano" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="P" title="Capturar Panorámica"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slP" min="0" max="1" value="0" title="Recorrer Panorámica (arcada)"></div><span class="i" id="iP"></span><canvas id="cP"></canvas></div>
+   <div class="pane" data-vw="tx"><span class="t">Transversal</span><button class="mv-btn" data-mv="tx" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="X" title="Capturar corte Transversal"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slX" min="0" max="1" value="0" title="Recorrer arcada (Transversal)"></div><span class="i" id="iX"></span><canvas id="cX"></canvas></div>
+   <div class="pane" data-vw="cor"><span class="t">Coronal</span><button class="mv-btn" data-mv="cor" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="C" title="Capturar corte Coronal"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slC" min="0" max="1" value="0" title="Desplazar corte Coronal (Y)"></div><span class="i" id="iC"></span><canvas id="cC"></canvas></div>
+   <div class="pane" data-vw="sag"><span class="t">Sagital</span><button class="mv-btn" data-mv="sag" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="S" title="Capturar corte Sagital"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><div class="v-rail"><input type="range" class="v-sl" id="slS" min="0" max="1" value="0" title="Desplazar corte Sagital (X)"></div><span class="i" id="iS"></span><canvas id="cS"></canvas></div>
+   <div class="pane p3" data-vw="3d"><span class="t">Vista 3D</span><button class="mv-btn" data-mv="3d" title="Mover esta vista de lugar">⇄</button><button class="cam" data-v="T" title="Capturar Vista 3D"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg></button><span class="i">arrastre para girar</span><canvas id="cT"></canvas><div class="p3-hud" id="p3Hud"><div class="seg"><button type="button" class="on" data-v3e="hueso">Hueso</button><button type="button" data-v3e="rx">Rayos X</button><button type="button" data-v3e="trans">Translúcido</button><button type="button" data-v3e="mip">MIP</button></div><label>Densidad <input type="range" id="p3t" min="-200" max="2200" step="25" value="400"></label><label id="p3OpWrap" style="display:none;margin-left:4px">Opacidad <input type="range" id="p3op" min="10" max="100" step="5" value="55"></label></div></div>
   </div><div id="tomas"></div></div>
   <aside id="side" class="off">
    <div id="tabs"><button data-t="tomas">Tomas</button><button data-t="med">Medidas</button><button data-t="imp">Implantes</button><button data-t="notas">Apuntes</button></div>
@@ -2111,7 +2122,7 @@ function abrirClin(){$('cNom').value=CLIN.nombre||'';$('cDoc').value=CLIN.doctor
 $('bClin').onclick=abrirClin;$('cNo').onclick=()=>$('clin').classList.add('off');
 $('cLogoB').onclick=async()=>{const d=await elegirImg(500);if(d){tmpC.logo=d;vistaImgs();}};$('cLogoQ').onclick=()=>{tmpC.logo='';vistaImgs();};
 $('cFirmaB').onclick=async()=>{const d=await elegirImg(500);if(d){tmpC.firma=d;vistaImgs();}};$('cFirmaQ').onclick=()=>{tmpC.firma='';vistaImgs();};
-$('cOk').onclick=async()=>{CLIN={nombre:$('cNom').value.trim(),doctor:$('cDoc').value.trim(),registro:$('cReg').value.trim(),contacto:$('cCon').value.trim(),logo:tmpC.logo,firma:tmpC.firma,dist:CLIN.dist,impOp:CLIN.impOp,impSeguir:CLIN.impSeguir,driveCarpeta:CLIN.driveCarpeta};await api.cfgGuardar(CLIN);$('clin').classList.add('off');toast('Datos de la clínica guardados');};
+$('cOk').onclick=async()=>{CLIN={...CLIN,nombre:$('cNom').value.trim(),doctor:$('cDoc').value.trim(),registro:$('cReg').value.trim(),contacto:$('cCon').value.trim(),logo:tmpC.logo,firma:tmpC.firma};await api.cfgGuardar(CLIN);$('clin').classList.add('off');toast('Datos de la clínica guardados');};
 // ---- distribución de las ventanas (qué se ve, en qué orden y de qué tamaño); se guarda en la configuración de la app, no en el caso ----
 const DN={axial:'Axial',pano:'Panorámica',tx:'Transversal',cor:'Coronal',sag:'Sagital','3d':'Vista 3D'};
 const DNOTE={axial:'corte horizontal',pano:'toda la arcada',tx:'corte al través',cor:'corte de frente',sag:'corte de lado','3d':'se puede girar'};
@@ -2190,18 +2201,55 @@ function v3PaneSoon(ms){clearTimeout(v3pT);v3pT=setTimeout(()=>{
   addEventListener('mousemove',e=>{if(!dr)return;V3.yaw+=(e.clientX-dr[0])*0.01;V3.pitch=clamp(V3.pitch+(e.clientY-dr[1])*0.01,-1.5708,1.5708);dr=[e.clientX,e.clientY];
     if(!q)q=requestAnimationFrame(()=>{q=0;if(dr)v3Pane(v3Perf().dragWp);});});}
 $('v3x').addEventListener('click',()=>v3PaneSoon());addEventListener('keydown',e=>{if(e.key==='Escape')v3PaneSoon();},true);
+// ---- intercambio rápido de lugar entre vistas (clic en ⇄ -> clic en destino) ----
+let swapSrc=null;
+function cancelarSwap(){
+  swapSrc=null;
+  document.querySelectorAll('#grid .pane').forEach(p=>p.classList.remove('swap-src','swap-dst'));
+  document.querySelectorAll('.mv-btn').forEach(b=>b.classList.remove('on'));
+}
+function iniciarSwap(vw){
+  if(swapSrc===vw){cancelarSwap();return;}
+  if(dVis(DIST).length<2){toast('Activa al menos 2 vistas en Distribución para moverlas');return;}
+  swapSrc=vw;
+  document.querySelectorAll('#grid .pane').forEach(p=>{
+    const id=p.dataset.vw;
+    p.classList.toggle('swap-src',id===vw);
+    p.classList.toggle('swap-dst',id!==vw&&DIST.vis[id]);
+  });
+  document.querySelectorAll('.mv-btn').forEach(b=>b.classList.toggle('on',b.dataset.mv===vw));
+  toast('Haz clic en el lugar donde quieres poner «'+DN[vw]+'» (Esc cancela)',4000);
+}
+document.querySelectorAll('.mv-btn').forEach(b=>b.onclick=e=>{e.stopPropagation();iniciarSwap(b.dataset.mv);});
+document.querySelectorAll('#grid .pane').forEach(p=>p.addEventListener('click',e=>{
+  if(!swapSrc||p.dataset.vw===swapSrc)return;
+  e.stopPropagation();e.preventDefault();
+  const a=DIST.order.indexOf(swapSrc),b=DIST.order.indexOf(p.dataset.vw);
+  if(a>=0&&b>=0){
+    [DIST.order[a],DIST.order[b]]=[DIST.order[b],DIST.order[a]];
+    const nomA=DN[swapSrc],nomB=DN[p.dataset.vw];
+    cancelarSwap();layoutDist();guardaDist();
+    if(dp.classList.contains('on'))dp.innerHTML=dpHtml();
+    toast('Se cambió «'+nomA+'» con «'+nomB+'»');
+  }else cancelarSwap();
+},true));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&swapSrc){cancelarSwap();e.stopPropagation();}},true);
+
 // ---- panel «Distribución» ----
 const dp=$('dp'),bDis=$('bDis');
-function dpHtml(){const m=dMatch(),first=dVis(DIST)[0];
-  const head=`<div class="hdr"><div><h3>Distribución de ventanas</h3><p>Elija qué ventanas ve y en qué orden.</p></div><button class="x0" data-act="close" aria-label="Cerrar">✕</button></div>`;
-  const tpl=`<h5>Distribuciones listas <em>${m?'modelo activo':'la suya, personalizada'}</em></h5><div class="tpls">`+Object.entries(DPRE).map(([k,v])=>`<button class="tpl${m==k?' on':''}" data-act="pre" data-id="${k}" aria-pressed="${m==k}">${dMini(v.st)}<b>${v.name}</b><small>${v.sub}</small></button>`).join('')+'</div>';
-  const mid=`<h5>Ventanas <em>arrastre ⋮⋮ para ordenar</em></h5><div class="rows" id="lst">`+DIST.order.map(id=>`<div class="rw ${DIST.vis[id]?'on':'off'}" data-id="${id}" data-act="vis" role="switch" aria-checked="${!!DIST.vis[id]}" tabindex="0"><button class="grip" aria-label="Mover ${DN[id]}" data-act="none">⋮⋮</button><span class="nm">${DN[id]}<small>${DNOTE[id]}</small></span>${id==first?'<span class="tag">Principal</span>':''}<i class="sw2"></i></div>`).join('')+`</div><div class="sep"></div>
+const misVistas=()=>Array.isArray(CLIN.misVistas)?CLIN.misVistas.filter(x=>x&&x.name&&distValida(x.st)):[];
+function dpHtml(){const m=dMatch(),first=dVis(DIST)[0],mv=misVistas(),curK=dKey(DIST);
+  const head=`<div class="hdr"><div><h3>Distribución de ventanas</h3><p>Elija qué ventanas ve, cámbielas con ⇄ y guarde sus perfiles.</p></div><button class="x0" data-act="close" aria-label="Cerrar">✕</button></div>`;
+  const tpl=`<h5>Distribuciones listas <em>${m?'modelo activo':'personalizada'}</em></h5><div class="tpls">`+Object.entries(DPRE).map(([k,v])=>`<button class="tpl${m==k?' on':''}" data-act="pre" data-id="${k}" aria-pressed="${m==k}">${dMini(v.st)}<b>${v.name}</b><small>${v.sub}</small></button>`).join('')+'</div>';
+  const customCards=mv.length?`<div class="tpls">`+mv.map((v,idx)=>{const on=dKey(v.st)===curK;return `<div class="tpl-wrap"><button class="tpl${on?' on':''}" style="width:100%" data-act="cpre" data-id="${idx}">${dMini(v.st)}<b>${esc(v.name)}</b><small>${dVis(v.st).length} vistas</small></button><button class="tpl-del" data-act="cdel" data-id="${idx}" title="Borrar este perfil">✕</button></div>`;}).join('')+`</div>`:'';
+  const custom=`<h5>Mis perfiles guardados <em>${mv.length?mv.length+' guardado'+(mv.length===1?'':'s'):'aún sin perfiles'}</em></h5>${customCards}<button class="btn-save-pre" data-act="csave">+ Guardar esta vista como perfil…</button>`;
+  const mid=`<h5>Ventanas <em>arrastre ⋮⋮ o use ⇄ en cada vista</em></h5><div class="rows" id="lst">`+DIST.order.map(id=>`<div class="rw ${DIST.vis[id]?'on':'off'}" data-id="${id}" data-act="vis" role="switch" aria-checked="${!!DIST.vis[id]}" tabindex="0"><button class="grip" aria-label="Mover ${DN[id]}" data-act="none">⋮⋮</button><span class="nm">${DN[id]}<small>${DNOTE[id]}</small></span>${id==first?'<span class="tag">Principal</span>':''}<i class="sw2"></i></div>`).join('')+`</div><div class="sep"></div>
   <div class="rows"><div class="rw ${DIST.tomas?'on':'off'}" data-act="tomas" role="switch" aria-checked="${!!DIST.tomas}" tabindex="0"><span class="grip no"></span><span class="nm">Tomas guardadas<small>fila de abajo</small></span><i class="sw2"></i></div></div>`;
   const sz=`<h5>Ventana principal <em>la primera de la lista</em></h5>
   <div class="lr"><p class="lb">Tamaño</p><div class="sg" style="--n:3" role="group" aria-label="Tamaño">${['p','m','g'].map(k=>`<button class="${DIST.size==k?'on':''}" data-act="size" data-id="${k}">${DSZN[k]}</button>`).join('')}</div></div>
   <div class="lr"><p class="lb">Lugar</p><div class="sg" style="--n:2" role="group" aria-label="Posición">${[['izq','A la izquierda'],['arr','Arriba']].map(([k,l])=>`<button class="${DIST.struct==k?'on':''}" data-act="struct" data-id="${k}">${l}</button>`).join('')}</div></div>`;
   const foot=`<div class="ft2"><button class="rs" data-act="reset" ${dKey(DIST)===dKey(DPRE.clasica.st)?'disabled':''}><svg><use href="#i-arrow-back-up"/></svg>Volver a la distribución original</button></div>`;
-  return head+tpl+mid+sz+foot;}
+  return head+tpl+custom+mid+sz+foot;}
 function dpAbre(on){dp.classList.toggle('on',on);bDis.classList.toggle('on',on);if(on)dp.innerHTML=dpHtml();}
 bDis.onclick=()=>dpAbre(!dp.classList.contains('on'));
 document.addEventListener('pointerdown',e=>{if(dp.classList.contains('on')&&!dp.contains(e.target)&&!bDis.contains(e.target))dpAbre(false);});
@@ -2210,6 +2258,21 @@ const dAct={
   vis(id){if(DIST.vis[id]&&dVis(DIST).length<2){toast('Debe quedar al menos una ventana visible');return false;}DIST.vis[id]=DIST.vis[id]?0:1;},
   tomas(){DIST.tomas=DIST.tomas?0:1;},
   pre(id){DIST=dclone(DPRE[id].st);},
+  cpre(idx){const v=misVistas()[+idx];if(!v)return false;DIST=dclone(v.st);toast('Perfil aplicado: '+v.name);},
+  cdel(idx){const mv=misVistas();const rem=mv.splice(+idx,1)[0];CLIN.misVistas=mv;try{Promise.resolve(api.cfgGuardar(CLIN)).catch(()=>{});}catch{}if(rem)toast('Perfil eliminado: '+rem.name);dp.innerHTML=dpHtml();return false;},
+  csave(){
+    dpAbre(false);
+    drvPedirTexto('Guardar perfil de vistas','Ponle un nombre fácil de recordar (ej. «Panorámica arriba» o «Mi vista implantes»).','Nombre del perfil','Mi vista '+(misVistas().length+1)).then(nom=>{
+      if(!nom)return;
+      const mv=misVistas();
+      mv.push({name:nom.slice(0,28),st:dclone(DIST)});
+      CLIN.misVistas=mv.slice(-9);
+      try{Promise.resolve(api.cfgGuardar(CLIN)).catch(()=>{});}catch{}
+      toast('Perfil «'+nom+'» guardado en Distribución');
+      dpAbre(true);
+    });
+    return false;
+  },
   reset(){DIST=dclone(DPRE.clasica.st);},
   size(id){DIST.size=id;},struct(id){DIST.struct=id;},
   close(){dpAbre(false);return false;},none(){return false;}
