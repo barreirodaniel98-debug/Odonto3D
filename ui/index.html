@@ -461,6 +461,13 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
  <label id="drvDlgL"><span id="drvDlgLb"></span><input type="text" id="drvDlgI"></label>
  <div class="row" style="margin-top:16px"><button id="drvDlgNo">Cancelar</button><button id="drvDlgOk" class="pri">Aceptar</button></div>
 </div></div>
+<div id="updDlg" class="off"><div class="mbox" style="width:480px">
+ <h3 id="updTit">Nueva versión disponible</h3>
+ <p id="updSub" style="color:var(--mut);margin-top:-4px"></p>
+ <div style="font-size:12px;font-weight:600;color:var(--tx);margin:10px 0 5px">Qué cambia y qué corrige esta actualización:</div>
+ <div id="updNotas" style="max-height:220px;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;color:var(--tx)"></div>
+ <div class="row" style="margin-top:16px"><button id="updNo">Más tarde</button><button id="updOk" class="pri">Actualizar ahora</button></div>
+</div></div>
 <datalist id="hall"><option value="Lesión periapical"><option value="Caries"><option value="Fractura radicular"><option value="Fractura coronaria"><option value="Reabsorción radicular"><option value="Pérdida ósea"><option value="Diente retenido / impactado"><option value="Diente supernumerario"><option value="Quiste / lesión radiolúcida"><option value="Engrosamiento mucoso del seno"><option value="Tratamiento de conducto"><option value="Restauración / corona"><option value="Implante"><option value="Defecto óseo"><option value="Conducto dentario"><option value="Agujero mentoniano"><option value="Otro hallazgo"></datalist>
 <div id="ayuda" class="off"><div class="mbox" style="width:600px">
  <h3>Ayuda de Scan 3D</h3>
@@ -1542,13 +1549,40 @@ function cmpAlinea(){if(!CB)return;const s=Math.round((400+500)/3500*255),A=masa
   window._cierraPopPdf=wirePop($('bPdf'),$('popPdf'),290);
   window._cierraPopDrive=wirePop($('bDrive'),$('popDrive'),290);}
 
-// ---- ayuda y actualizaciones ----
+// ---- ayuda y actualizaciones inteligentes (auto-estilo en parches, diálogo con notas en versiones importantes) ----
+function aplicarEstiloRemoto(css){
+  if(!css||!css.trim())return;
+  let el=document.getElementById('odStyleOverride');
+  if(!el){el=document.createElement('style');el.id='odStyleOverride';document.head.appendChild(el);}
+  el.textContent=css;
+}
+function mostrarDialogoActualizacion(r){
+  $('updTit').textContent='Nueva versión disponible (v'+r.ultima+')';
+  $('updSub').textContent='Tienes instalada la versión v'+r.actual+'. ¿Quieres actualizar ahora?';
+  const limpio=(r.notas||'').replace(/^#+\s*/gm,'').trim();
+  $('updNotas').textContent=limpio||'Mejoras de rendimiento, estabilidad y correcciones generales respecto a la versión anterior.';
+  $('updDlg').classList.remove('off');
+  $('updNo').onclick=()=>$('updDlg').classList.add('off');
+  $('updOk').onclick=()=>{$('updDlg').classList.add('off');api.abrirUrl(r.descargaUrl||r.url);};
+}
 async function actualizar(avisar){
   const r=await api.buscarActualizacion();
+  if(r.estiloCss)aplicarEstiloRemoto(r.estiloCss);
   if(r.actual)$('upd').textContent='Versión '+r.actual;
   if(r.error){if(avisar)toast(r.error+' (versión instalada '+r.actual+')',4500);return;}
-  if(r.nueva){const e=$('upd');e.textContent='Versión '+r.actual+' · Hay una versión nueva ('+r.ultima+'). ';const a=h('a',{textContent:'Descargar',href:'#',style:'color:var(--ac)',on:{click:ev=>{ev.preventDefault();api.abrirUrl(r.url);}}});e.append(a);if(avisar)toast('Versión '+r.ultima+' disponible; instalada '+r.actual,5000);}
-  else if(avisar)toast('Ya tienes la última versión ('+r.actual+')',3500);
+  if(r.estiloAuto){
+    toast('Estilos actualizados automáticamente a v'+r.ultima,4000);
+    if(avisar)mostrarDialogoActualizacion(r);
+    return;
+  }
+  if(r.nueva){
+    const e=$('upd');e.textContent='Versión '+r.actual+' · Nueva versión v'+r.ultima+' ';
+    const a=h('a',{textContent:'Ver cambios',href:'#',style:'color:var(--ac)',on:{click:ev=>{ev.preventDefault();mostrarDialogoActualizacion(r);}}});
+    e.append(a);
+    if(r.importante||avisar)mostrarDialogoActualizacion(r);
+  }else if(avisar){
+    toast('Ya tienes la última versión ('+r.actual+')',3500);
+  }
 }
 const ayTab=cual=>{$('ayTabG').classList.toggle('on',cual==='g');$('ayTabA').classList.toggle('on',cual==='a');$('ayGuia').style.display=cual==='g'?'':'none';$('ayAtajos').style.display=cual==='a'?'':'none';};
 $('ayTabG').onclick=()=>ayTab('g');$('ayTabA').onclick=()=>ayTab('a');

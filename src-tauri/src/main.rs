@@ -954,12 +954,14 @@ fn parse_semver(v: &str) -> (u32, u32, u32) {
 #[tauri::command]
 async fn buscar_actualizacion(app: AppHandle) -> Value {
     let actual = app.package_info().version.to_string();
+    let css_cache_path = data_dir(&app).join("style-override.css");
+    let cached_css = fs::read_to_string(&css_cache_path).ok().filter(|s| !s.trim().is_empty());
     let client = match reqwest::Client::builder()
         .user_agent("Scan-3D")
         .build()
     {
         Ok(c) => c,
-        Err(_) => return json!({ "error": "Sin conexión", "actual": actual }),
+        Err(_) => return json!({ "error": "Sin conexión", "actual": actual, "estiloCss": cached_css }),
     };
     let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
     match client.get(url).send().await {
@@ -981,23 +983,70 @@ async fn buscar_actualizacion(app: AppHandle) -> Value {
                     .and_then(|v| v.as_str())
                     .unwrap_or("")
                     .chars()
-                    .take(600)
+                    .take(1500)
                     .collect::<String>();
+                let v_new = parse_semver(&ver);
+                let v_cur = parse_semver(&actual);
+                let nueva = !ver.is_empty() && v_new > v_cur;
+                let importante = nueva && (v_new.0 > v_cur.0 || v_new.1 > v_cur.1);
+                let solo_estilo = nueva && !importante;
+
+                // Detectar instalador directo según sistema operativo y buscar parche de estilo opcional
+                let mut descarga_url = html_url.clone();
+                let mut css_asset_url: Option<String> = None;
+                if let Some(assets) = j.get("assets").and_then(|a| a.as_array()) {
+                    let want_ext = if cfg!(target_os = "macos") { ".dmg" } else { ".exe" };
+                    for a in assets {
+                        let name = a.get("name").and_then(|v| v.as_str()).unwrap_or("").to_ascii_lowercase();
+                        let dl = a.get("browser_download_url").and_then(|v| v.as_str()).unwrap_or("");
+                        if name == "style-override.css" && !dl.is_empty() {
+                            css_asset_url = Some(dl.to_string());
+                        } else if name.ends_with(want_ext) && !dl.is_empty() {
+                            descarga_url = dl.to_string();
+                        }
+                    }
+                }
+
+                // Si es un cambio menor de estilo (parche X.Y.Z), descargar y aplicar style-override.css automáticamente
+                let mut estilo_css = cached_css;
+                let mut estilo_auto = false;
+                if solo_estilo {
+                    let css_src = css_asset_url.unwrap_or_else(|| {
+                        format!("https://raw.githubusercontent.com/{REPO}/main/ui/style-override.css")
+                    });
+                    if let Ok(resp) = client.get(&css_src).send().await {
+                        if resp.status().is_success() {
+                            if let Ok(txt) = resp.text().await {
+                                if txt.len() <= 131_072 && !txt.to_ascii_lowercase().contains("<script") {
+                                    let _ = fs::write(&css_cache_path, &txt);
+                                    estilo_css = Some(txt);
+                                    estilo_auto = true;
+                                }
+                            }
+                        }
+                    }
+                }
+
                 json!({
                     "actual": actual,
                     "ultima": ver,
-                    "nueva": !ver.is_empty() && parse_semver(&ver) > parse_semver(&actual),
+                    "nueva": nueva,
+                    "importante": importante,
+                    "soloEstilo": solo_estilo,
+                    "estiloAuto": estilo_auto,
+                    "estiloCss": estilo_css,
                     "url": html_url,
+                    "descargaUrl": descarga_url,
                     "notas": notas
                 })
             } else {
-                json!({ "error": "No se pudo leer la respuesta", "actual": actual })
+                json!({ "error": "No se pudo leer la respuesta", "actual": actual, "estiloCss": cached_css })
             }
         }
         Ok(r) if r.status().as_u16() == 404 => {
-            json!({ "error": "Todavía no hay versiones publicadas", "actual": actual })
+            json!({ "error": "Todavía no hay versiones publicadas", "actual": actual, "estiloCss": cached_css })
         }
-        _ => json!({ "error": "Sin conexión", "actual": actual }),
+        _ => json!({ "error": "Sin conexión", "actual": actual, "estiloCss": cached_css }),
     }
 }
 
