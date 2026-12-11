@@ -4,8 +4,8 @@ mod drive;
 
 use base64::Engine;
 use scan3d_core::{
-    detect_input_kind, load_input, read_oim, write_dicom_zip, write_oim, CachedCompressed,
-    InputKind,
+    detect_input_kind, load_input_with_progress, read_oim_with_progress, write_dicom_zip,
+    write_oim, CachedCompressed, InputKind,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -109,7 +109,7 @@ fn add_reciente(app: &AppHandle, tipo: &str, ruta: &Path, nombre: &str) {
             fecha: chrono::Utc::now().to_rfc3339(),
         },
     );
-    l.truncate(8);
+    l.truncate(30);
     if let Ok(json) = serde_json::to_string(&l) {
         let _ = fs::write(rec_file(app), json);
     }
@@ -191,15 +191,29 @@ async fn abrir(
     };
 
     let path_for_load = chosen.clone();
-    let loaded = tauri::async_runtime::spawn_blocking(move || load_input(&path_for_load))
-        .await
-        .map_err(|e| e.to_string())?;
+    let app_prog = app.clone();
+    let emit_prog = move |pct: u8, sub: &str| {
+        let _ = app_prog.emit(
+            "carga-progreso",
+            json!({ "pct": pct, "tit": "Procesando tomografía CBCT…", "sub": sub }),
+        );
+    };
+    emit_prog(2, "Iniciando lectura…");
+    let loaded = tauri::async_runtime::spawn_blocking(move || {
+        load_input_with_progress(&path_for_load, |pct, msg| emit_prog(pct, msg))
+    })
+    .await
+    .map_err(|e| e.to_string())?;
 
     let study = match loaded {
         Ok(s) => s,
         Err(msg) => return Ok(json!({ "error": msg })),
     };
 
+    let _ = app.emit(
+        "carga-progreso",
+        json!({ "pct": 88, "tit": "Procesando tomografía CBCT…", "sub": "Transfiriendo volumen al visor…" }),
+    );
     let meta_val = serde_json::to_value(&study.meta).map_err(|e| e.to_string())?;
     let vol_for_js = study.vol.clone();
     let vol_id = stash_vol(&state, vol_for_js);
@@ -257,15 +271,29 @@ async fn abrir_vdc(
     };
 
     let path_for_load = chosen.clone();
-    let loaded = tauri::async_runtime::spawn_blocking(move || read_oim(&path_for_load))
-        .await
-        .map_err(|e| e.to_string())?;
+    let app_prog = app.clone();
+    let emit_prog = move |pct: u8, sub: &str| {
+        let _ = app_prog.emit(
+            "carga-progreso",
+            json!({ "pct": pct, "tit": "Abriendo caso guardado…", "sub": sub }),
+        );
+    };
+    emit_prog(2, "Leyendo cabecera del caso…");
+    let loaded = tauri::async_runtime::spawn_blocking(move || {
+        read_oim_with_progress(&path_for_load, |pct, msg| emit_prog(pct, msg))
+    })
+    .await
+    .map_err(|e| e.to_string())?;
 
     let oim = match loaded {
         Ok(o) => o,
         Err(msg) => return Ok(json!({ "error": msg })),
     };
 
+    let _ = app.emit(
+        "carga-progreso",
+        json!({ "pct": 88, "tit": "Abriendo caso guardado…", "sub": "Transfiriendo volumen al visor…" }),
+    );
     let vol_id = stash_vol(&state, oim.vol.clone());
     let nombre = oim
         .state

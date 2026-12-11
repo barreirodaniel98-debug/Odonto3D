@@ -37,25 +37,24 @@
 
   async function uploadFiles(files, sec) {
     if (!files || !files.length) return null;
-    const fd = new FormData();
-    for (const f of files) fd.append('file', f, f.name);
-    let r, j;
     try {
-      r = await fetch('/api/upload', { method: 'POST', body: fd });
-      j = await r.json().catch(() => ({}));
-    } catch {
-      return { error: 'Se perdió la conexión con el servidor durante la subida.' };
+      const fd = new FormData();
+      for (const f of files) fd.append('file', f, f.name);
+      const r = await fetch('/api/upload', { method: 'POST', body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 413 && !j.error) return { error: 'El archivo supera el tamaño máximo permitido por el servidor.' };
+      if (!r.ok || j.error) return { error: j.error || 'No se pudo procesar el archivo.' };
+      const vr = await fetch('/api/volume/' + encodeURIComponent(j.id));
+      if (!vr.ok) return { error: 'No se pudo descargar el volumen procesado.' };
+      const buf = await vr.arrayBuffer();
+      if (!sec) curSessionId = j.id;
+      abiertos.add(j.id);
+      const out = { meta: j.meta, vol: new Uint8Array(buf) };
+      if (j.state) out.state = j.state;
+      return out;
+    } catch (err) {
+      return { error: 'Se perdió la conexión con el servidor al abrir el archivo.' };
     }
-    if (r.status === 413 && !j.error) return { error: 'El archivo supera el tamaño máximo permitido por el servidor.' };
-    if (!r.ok || j.error) return { error: j.error || 'No se pudo procesar el archivo.' };
-    const vr = await fetch('/api/volume/' + encodeURIComponent(j.id));
-    if (!vr.ok) return { error: 'No se pudo descargar el volumen procesado.' };
-    const buf = await vr.arrayBuffer();
-    if (!sec) curSessionId = j.id;
-    abiertos.add(j.id);
-    const out = { meta: j.meta, vol: new Uint8Array(buf) };
-    if (j.state) out.state = j.state;
-    return out;
   }
 
   window.api = {
@@ -163,5 +162,6 @@
     rutaDeArchivo: () => '',
     onMenu: () => {},
     onAbrirVdc: () => {},
+    onProgreso: () => {},
   };
 })();

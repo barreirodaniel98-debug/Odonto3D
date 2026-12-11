@@ -4,8 +4,8 @@ use flate2::Compression;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::fs;
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::fs::{self, File};
+use std::io::{BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -121,15 +121,38 @@ fn file_mtime_ms(p: &Path) -> u128 {
 }
 
 pub fn read_oim(path: &Path) -> Result<LoadedOim, String> {
-    let b = fs::read(path).map_err(|e| format!("No se pudo abrir el caso: {e}"))?;
-    if b.len() < 8 || (&b[0..4] != b"OIM1" && &b[0..4] != b"VDC1") {
+    read_oim_with_progress(path, |_, _| {})
+}
+
+pub fn read_oim_with_progress<F>(path: &Path, on_progress: F) -> Result<LoadedOim, String>
+where
+    F: Fn(u8, &str),
+{
+    on_progress(5, "Leyendo cabecera del caso…");
+    let file = File::open(path).map_err(|e| format!("No se pudo abrir el caso: {e}"))?;
+    let file_len = file
+        .metadata()
+        .map_err(|e| format!("No se pudo abrir el caso: {e}"))?
+        .len();
+    let mut reader = BufReader::with_capacity(256 * 1024, file);
+
+    let mut prefix = [0u8; 8];
+    reader
+        .read_exact(&mut prefix)
+        .map_err(|_| "Este archivo no es un caso de Scan 3D.".to_string())?;
+    if &prefix[0..4] != b"OIM1" && &prefix[0..4] != b"VDC1" {
         return Err("Este archivo no es un caso de Scan 3D.".to_string());
     }
-    let hl = u32::from_le_bytes([b[4], b[5], b[6], b[7]]) as usize;
-    if hl < 2 || hl > MAX_HEADER_BYTES || 8 + hl > b.len() {
+    let hl = u32::from_le_bytes([prefix[4], prefix[5], prefix[6], prefix[7]]) as usize;
+    if hl < 2 || hl > MAX_HEADER_BYTES || (8 + hl as u64) > file_len {
         return Err(DANADO.to_string());
     }
-    let mut head: Value = serde_json::from_slice(&b[8..8 + hl]).map_err(|_| DANADO.to_string())?;
+    let mut head_bytes = vec![0u8; hl];
+    reader
+        .read_exact(&mut head_bytes)
+        .map_err(|_| DANADO.to_string())?;
+
+    let mut head: Value = serde_json::from_slice(&head_bytes).map_err(|_| DANADO.to_string())?;
     let meta = head.get("meta").cloned().ok_or_else(|| DANADO.to_string())?;
     let state = head
         .get_mut("state")
@@ -172,20 +195,41 @@ pub fn read_oim(path: &Path) -> Result<LoadedOim, String> {
     let state = state.clone();
 
     let comp_off = (8 + hl) as u64;
-    let comp_len = b.len() - (8 + hl);
-    let mut decoder = ZlibDecoder::new(&b[8 + hl..]);
-    let mut vol = Vec::with_capacity(total);
-    let mut limited = (&mut decoder).take((total as u64) + 1);
-    limited.read_to_end(&mut vol).map_err(|_| DANADO.to_string())?;
-    if vol.len() != total {
+    let comp_len = (file_len - comp_off) as usize;
+    on_progress(10, "Descomprimiendo volumen 3D…");
+
+    let mut decoder = ZlibDecoder::new(reader);
+    let mut vol = vec![0u8; total];
+    let mut pos = 0usize;
+    let mut last_pct = 10u8;
+    const CHUNK: usize = 2 * 1024 * 1024;
+    while pos < total {
+        let end = (pos + CHUNK).min(total);
+        let n = decoder
+            .read(&mut vol[pos..end])
+            .map_err(|_| DANADO.to_string())?;
+        if n == 0 {
+            return Err(DANADO.to_string());
+        }
+        pos += n;
+        let pct = 10u8 + (((pos as u64 * 58) / total as u64) as u8);
+        if pct > last_pct {
+            last_pct = pct;
+            on_progress(pct, "Descomprimiendo volumen 3D…");
+        }
+    }
+    let mut extra = [0u8; 1];
+    if decoder.read(&mut extra).map_err(|_| DANADO.to_string())? != 0 {
         return Err(DANADO.to_string());
     }
 
     let filtro = head.get("filtro").and_then(|v| v.as_str()).unwrap_or("");
     if filtro == "lud" {
+        on_progress(72, "Reconstruyendo cortes…");
         desfiltrar(&mut vol, nx, ny);
     }
 
+    on_progress(82, "Preparando datos del caso…");
     let comp = if filtro == "lud" {
         Some(CachedCompressed {
             path: path.to_path_buf(),

@@ -188,8 +188,8 @@ versiones sin iniciar sesión.
 - Mac: un `.dmg` **universal** (Apple Silicon + Intel), macOS 12+. Antes solo se
   armaba para el tipo de Mac del servidor de GitHub (Apple Silicon).
 - Windows: instalador NSIS en español, x64.
-- Versión en borrador en *Releases* con ambos instaladores y el `latest.json` del
-  actualizador; se publica con un clic tras probar.
+- Al subir una etiqueta `vX.Y.Z`, la versión se publica sola en *Releases* con ambos
+  instaladores y el `latest.json` del actualizador.
 
 **Lo que falta y cuánto cuesta:**
 

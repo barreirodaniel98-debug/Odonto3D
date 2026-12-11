@@ -221,10 +221,14 @@ async fn cabeceras(req: Request, next: Next) -> Response {
 // ---------- rutas ----------
 
 async fn index_html() -> Html<String> {
-    Html(INDEX_HTML_RAW.replace(
-        "<script src=\"tauri-bridge.js\"></script>",
-        "<script src=\"/web-bridge.js\"></script>",
-    ))
+    Html(
+        INDEX_HTML_RAW
+            .replace(
+                "<script src=\"tauri-bridge.js\"></script>",
+                "<script src=\"/web-bridge.js\"></script>",
+            )
+            .replace("connect-src 'none'", "connect-src 'self'"),
+    )
 }
 
 async fn web_bridge_js() -> impl IntoResponse {

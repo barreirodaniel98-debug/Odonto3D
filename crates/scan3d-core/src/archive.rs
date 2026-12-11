@@ -1,4 +1,4 @@
-use crate::dicom::{load_dicom_dir, LoadedStudy};
+use crate::dicom::{load_dicom_dir_with_progress, LoadedStudy};
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::Path;
@@ -21,7 +21,16 @@ fn omitir_entrada(nombre: &str) -> bool {
         return true;
     }
     let partes: Vec<&str> = norm.split('/').filter(|s| !s.is_empty()).collect();
-    if partes.is_empty() || partes.contains(&"__MACOSX") {
+    if partes.is_empty()
+        || partes.iter().any(|p| {
+            let pl = p.to_ascii_lowercase();
+            *p == "__MACOSX"
+                || pl.ends_with(".app")
+                || pl.ends_with(".framework")
+                || pl.ends_with(".xtra")
+                || pl.ends_with(".bundle")
+        })
+    {
         return true;
     }
     let base = *partes.last().unwrap();
@@ -30,9 +39,13 @@ fn omitir_entrada(nombre: &str) -> bool {
     }
     let lower = base.to_ascii_lowercase();
     const SKIP_EXTS: &[&str] = &[
-        ".exe", ".dll", ".msi", ".dmg", ".pkg", ".app", ".so", ".dylib", ".pdf", ".doc", ".docx",
-        ".xls", ".xlsx", ".mp4", ".mov", ".avi", ".mkv", ".mp3", ".wav", ".html", ".htm", ".txt",
-        ".ini", ".bat", ".sh", ".lnk", ".url",
+        ".exe", ".dll", ".msi", ".dmg", ".pkg", ".app", ".so", ".dylib", ".jnilib", ".sys",
+        ".ocx", ".cab", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".mp4",
+        ".mov", ".avi", ".mkv", ".wmv", ".mp3", ".wav", ".html", ".htm", ".xml", ".json", ".css",
+        ".js", ".txt", ".md", ".ini", ".cfg", ".log", ".bat", ".cmd", ".sh", ".lnk", ".url",
+        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".svg", ".ttf", ".otf", ".jar", ".class",
+        ".plist", ".x32", ".rsrc", ".dcr", ".properties", ".bfc", ".pf", ".template", ".policy",
+        ".security", ".manifest", ".cat", ".mui", ".src", ".zip", ".rar", ".o3d", ".oim", ".vdc",
     ];
     SKIP_EXTS.iter().any(|ext| lower.ends_with(ext))
 }
@@ -105,12 +118,22 @@ pub fn detect_input_kind(path: &Path) -> Result<InputKind, String> {
 }
 
 pub fn extract_zip(zip_path: &Path, dest: &Path) -> Result<usize, String> {
+    extract_zip_with_progress(zip_path, dest, |_, _| {})
+}
+
+fn extract_zip_with_progress<F>(zip_path: &Path, dest: &Path, on_progress: F) -> Result<usize, String>
+where
+    F: Fn(u8, &str),
+{
     let file = File::open(zip_path)
         .map_err(|_| "No se pudo abrir el archivo ZIP: puede estar dañado o incompleto.".to_string())?;
     let mut archive = ZipArchive::new(file)
         .map_err(|_| "No se pudo leer el archivo ZIP: puede estar dañado o incompleto.".to_string())?;
+    let total = archive.len().max(1);
     let mut archivos = 0usize;
     let mut bytes = 0u64;
+    let mut last_pct = 4u8;
+    on_progress(4, "Extrayendo archivo ZIP…");
 
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| {
@@ -148,6 +171,11 @@ pub fn extract_zip(zip_path: &Path, dest: &Path) -> Result<usize, String> {
             return Err(
                 "El archivo ZIP supera el límite permitido (3 GB) al descomprimirse.".to_string(),
             );
+        }
+        let pct = 4u8 + ((((i + 1) * 18) / total) as u8).min(18);
+        if pct > last_pct {
+            last_pct = pct;
+            on_progress(pct, &format!("Extrayendo ZIP ({}/{})…", i + 1, total));
         }
     }
     Ok(archivos)
@@ -216,25 +244,39 @@ pub fn extract_rar(rar_path: &Path, dest: &Path) -> Result<usize, String> {
 }
 
 pub fn load_input(path: &Path) -> Result<LoadedStudy, String> {
+    load_input_with_progress(path, |_, _| {})
+}
+
+pub fn load_input_with_progress<F>(path: &Path, on_progress: F) -> Result<LoadedStudy, String>
+where
+    F: Fn(u8, &str) + Sync,
+{
     let kind = detect_input_kind(path)?;
     match kind {
-        InputKind::Dir | InputKind::File => load_dicom_dir(path),
+        InputKind::Dir | InputKind::File => load_dicom_dir_with_progress(path, on_progress),
         InputKind::Zip | InputKind::Rar => {
             let tmp = tempfile::Builder::new()
                 .prefix("scan3d-ext-")
                 .tempdir()
                 .map_err(|e| e.to_string())?;
             let (n, label) = if kind == InputKind::Zip {
-                (extract_zip(path, tmp.path())?, "ZIP")
+                (extract_zip_with_progress(path, tmp.path(), &on_progress)?, "ZIP")
             } else {
-                (extract_rar(path, tmp.path())?, "RAR")
+                on_progress(8, "Extrayendo archivo RAR…");
+                let c = extract_rar(path, tmp.path())?;
+                on_progress(22, "Archivo RAR extraído…");
+                (c, "RAR")
             };
             if n == 0 {
                 return Err(format!(
                     "No encontré archivos DICOM dentro de este archivo {label}."
                 ));
             }
-            let mut study = load_dicom_dir(tmp.path())?;
+            let mut study = load_dicom_dir_with_progress(tmp.path(), |p, msg| {
+                // Escala 4..84 de load_dicom_dir a 24..84
+                let scaled = 24u8 + (((p.saturating_sub(4) as u16) * 60) / 80) as u8;
+                on_progress(scaled.min(84), msg);
+            })?;
             let sin_nombre_pac = study
                 .meta
                 .paciente
