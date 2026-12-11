@@ -55,6 +55,12 @@ label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[
 #main.pan .pane canvas{cursor:grab}#main.pan .pane canvas:active{cursor:grabbing}
 .pane.p3{background:radial-gradient(120% 90% at 50% 40%,#1d2330,#07090d)}
 #cT{cursor:grab}
+.p3-hud{position:absolute;left:8px;right:8px;bottom:8px;z-index:4;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;border-radius:10px;background:rgba(14,17,22,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);color:#e8eaed;font-size:11px}
+.p3-hud .seg{display:flex;gap:2px;background:rgba(255,255,255,.06);padding:2px;border-radius:7px}
+.p3-hud .seg button{border:0;background:transparent;color:#b4bac4;padding:3px 7px;border-radius:5px;font-size:11px;font-weight:600}
+.p3-hud .seg button.on{background:var(--ac);color:var(--ac-tx)}
+.p3-hud label{display:flex;align-items:center;gap:5px;color:#b4bac4;font-size:11px;margin-left:auto}
+.p3-hud input[type=range]{width:84px;accent-color:var(--ac)}
 .ruler .pane canvas{cursor:copy}
 .pane .t,.pane .i{z-index:2}
 #clin,#ayuda,#drvDlg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:15;display:flex;align-items:center;justify-content:center}
@@ -358,7 +364,7 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
    <div class="pane" data-vw="tx"><span class="t">Transversal</span><button class="cam" data-v="X"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i" id="iX"></span><canvas id="cX"></canvas></div>
    <div class="pane" data-vw="cor"><span class="t">Coronal</span><button class="cam" data-v="C"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i" id="iC"></span><canvas id="cC"></canvas></div>
    <div class="pane" data-vw="sag"><span class="t">Sagital</span><button class="cam" data-v="S"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i" id="iS"></span><canvas id="cS"></canvas></div>
-   <div class="pane p3" data-vw="3d"><span class="t">Vista 3D</span><button class="cam" data-v="T"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i">arrastre para girar</span><canvas id="cT"></canvas></div>
+   <div class="pane p3" data-vw="3d"><span class="t">Vista 3D</span><button class="cam" data-v="T"><svg class="ic" aria-hidden="true"><use href="#n-camera"/></svg>Captura</button><span class="i">arrastre para girar</span><canvas id="cT"></canvas><div class="p3-hud" id="p3Hud"><div class="seg"><button type="button" class="on" data-v3e="hueso">Hueso</button><button type="button" data-v3e="rx">Rayos X</button><button type="button" data-v3e="trans">Translúcido</button><button type="button" data-v3e="mip">MIP</button></div><label>Densidad <input type="range" id="p3t" min="-200" max="2200" step="25" value="400"></label><label id="p3OpWrap" style="display:none;margin-left:4px">Opacidad <input type="range" id="p3op" min="10" max="100" step="5" value="55"></label></div></div>
   </div><div id="tomas"></div></div>
   <aside id="side" class="off">
    <div id="tabs"><button data-t="tomas">Tomas</button><button data-t="med">Medidas</button><button data-t="imp">Implantes</button><button data-t="notas">Apuntes</button></div>
@@ -407,7 +413,9 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
 </div></div>
 <div class="v3" id="v3"><div class="bar"><b>Vista 3D</b>
   <button data-p="0,0">Frente</button><button data-p="1.571,0">Lateral der.</button><button data-p="-1.571,0">Lateral izq.</button><button data-p="3.1416,0">Atrás</button><button data-p="0,1.5708">Arriba</button>
-  <label>Umbral de hueso <input type="range" id="v3t" min="100" max="1500" step="25" value="400" style="width:120px"></label>
+  <label>Estilo 3D <select id="v3est"><option value="hueso">Hueso (sólido)</option><option value="rx">Rayos X (RX)</option><option value="trans">Translúcido (Hueso + Dientes)</option><option value="mip">MIP (Máxima intensidad)</option></select></label>
+  <label>Densidad / Umbral <input type="range" id="v3t" min="-200" max="2200" step="25" value="400" style="width:120px"></label>
+  <label id="v3opWrap" style="display:none">Opacidad hueso <input type="range" id="v3op" min="10" max="100" step="5" value="55" style="width:95px"></label>
   <label>Mostrar <select id="v3m"><option value="t">Todo</option><option value="c">Dientes en color</option><option value="d">Solo dientes</option><option value="s">Hueso sin dientes</option></select></label>
   <label>Densidad de dientes <input type="range" id="v3d" min="800" max="2600" step="50" value="1300" style="width:110px"></label>
   <label>Cortar abajo <input type="range" id="v3a" min="0" max="95" value="0" style="width:100px"></label>
@@ -1115,11 +1123,13 @@ function v3Render(Wp){
   const g=cv.getContext('2d');if(!cv._im)cv._im=g.createImageData(Wp,Wp);
   const img=cv._im,dt=img.data;dt.fill(0);
   const {bx,by,max:bMax}=v3Bloques();
-  const{f,r,u}=v3Base(),thr=Math.round((+$('v3t').value+500)/3500*255),z0=Math.round(nz*(+$('v3a').value)/100),z1=Math.round(nz*(+$('v3b').value)/100)-1;
-  const modo=$('v3m').value,Cx=nx/2,Cy=ny/2,Cz=nz/2,E=0.5*Math.max(nx,ny,nz)*1.05/V3.zoom,Rd=Math.hypot(nx,ny,nz)/2;
+  const{f,r,u}=v3Base(),thr=clamp(Math.round((+$('v3t').value+500)/3500*255),1,254),z0=Math.round(nz*(+$('v3a').value)/100),z1=Math.round(nz*(+$('v3b').value)/100)-1;
+  const modo=$('v3m').value,est=$('v3est')?$('v3est').value:'hueso',opVal=($('v3op')?+$('v3op').value:55)/100;
+  const Cx=nx/2,Cy=ny/2,Cz=nz/2,E=0.5*Math.max(nx,ny,nz)*1.05/V3.zoom,Rd=Math.hypot(nx,ny,nz)/2;
   const Lg=norm3([-f[0]+r[0]*0.35+u[0]*0.5,-f[1]+r[1]*0.35+u[1]*0.5,-f[2]+r[2]*0.35+u[2]*0.5]),stp=Wp<300?2:1.2;
   const fx=f[0],fy=f[1],fz=f[2],ifx=Math.abs(fx)>1e-6?1/fx:0,ify=Math.abs(fy)>1e-6?1/fy:0,ifz=Math.abs(fz)>1e-6?1/fz:0,invStp=1/stp;
   const nx1=nx-1,ny1=ny-1,nz1=nz-1,area=nx*ny;
+  const invRange=1/Math.max(1,255-thr),toothThr=Math.min(245,thr+48);
   for(let py=0;py<Wp;py++){const sv=(0.5-(py+.5)/Wp)*2*E,oy0=Cy+u[1]*sv-fy*Rd,ox0=Cx+u[0]*sv-fx*Rd,oz0=Cz+u[2]*sv-fz*Rd;
     for(let px=0;px<Wp;px++){const sx=((px+.5)/Wp-0.5)*2*E,
       O0=ox0+r[0]*sx,O1=oy0+r[1]*sx,O2=oz0+r[2]*sx;
@@ -1129,27 +1139,93 @@ function v3Render(Wp){
       if(ok){if(ifz){let ta=(z0-O2)*ifz,tb=(z1-O2)*ifz;if(ta>tb){const q=ta;ta=tb;tb=q;}if(ta>t0)t0=ta;if(tb<t1)t1=tb;}else if(O2<z0||O2>z1)ok=false;}
       const o=(py*Wp+px)*4;dt[o+3]=255;if(!ok||t0>t1)continue;
       const invSpan=0.25/(t1-t0+1);
-      for(let t=t0;t<=t1;){
-        const rx=O0+fx*t,ry=O1+fy*t,rz=O2+fz*t,x=(rx+0.5)|0,y=(ry+0.5)|0,z=(rz+0.5)|0;
-        if(x<1||y<1||z<1||x>=nx1||y>=ny1||z>=nz1){t+=stp;continue;}
-        // si el bloque 8×8×8 completo está por debajo del umbral, salta múltiplos exactos de stp sin tocar la superficie (0 píxeles distintos)
-        if(bMax[((z>>3)*by+(y>>3))*bx+(x>>3)]<thr){
-          const bx0=x&~7,by0=y&~7,bz0=z&~7;
-          const tx=ifx?(fx>0?(bx0+7.5-rx)*ifx:(bx0-0.5-rx)*ifx):1e9;
-          const ty=ify?(fy>0?(by0+7.5-ry)*ify:(by0-0.5-ry)*ify):1e9;
-          const tz=ifz?(fz>0?(bz0+7.5-rz)*ifz:(bz0-0.5-rz)*ifz):1e9;
-          const sal=tx<ty?(tx<tz?tx:tz):(ty<tz?ty:tz);
-          const pasos=sal>stp?((sal*invStp)|0):1;
-          t+=(pasos>1?pasos:1)*stp;continue;
+      if(est==='hueso'){
+        for(let t=t0;t<=t1;){
+          const rx=O0+fx*t,ry=O1+fy*t,rz=O2+fz*t,x=(rx+0.5)|0,y=(ry+0.5)|0,z=(rz+0.5)|0;
+          if(x<1||y<1||z<1||x>=nx1||y>=ny1||z>=nz1){t+=stp;continue;}
+          if(bMax[((z>>3)*by+(y>>3))*bx+(x>>3)]<thr){
+            const bx0=x&~7,by0=y&~7,bz0=z&~7;
+            const tx=ifx?(fx>0?(bx0+7.5-rx)*ifx:(bx0-0.5-rx)*ifx):1e9;
+            const ty=ify?(fy>0?(by0+7.5-ry)*ify:(by0-0.5-ry)*ify):1e9;
+            const tz=ifz?(fz>0?(bz0+7.5-rz)*ifz:(bz0-0.5-rz)*ifz):1e9;
+            const sal=tx<ty?(tx<tz?tx:tz):(ty<tz?ty:tz);
+            const pasos=sal>stp?((sal*invStp)|0):1;
+            t+=(pasos>1?pasos:1)*stp;continue;
+          }
+          const p=z*area+y*nx+x;
+          if(vol[p]>=thr){
+            let lb=0;if(SEGM){const xx=x-SEGM.x0,yy=y-SEGM.y0,zz=z-SEGM.z0;if(xx>=0&&yy>=0&&zz>=0&&xx<SEGM.w&&yy<SEGM.h&&zz<SEGM.d)lb=SEGM.lab[(zz*SEGM.h+yy)*SEGM.w+xx];}
+            if((modo==='d'&&!lb)||(modo==='s'&&lb)){t+=stp;continue;}
+            const gx=vol[p-1]-vol[p+1],gy=vol[p-nx]-vol[p+nx],gz=vol[p-area]-vol[p+area],m=Math.hypot(gx,gy,gz)||1;
+            const sh=0.22+0.78*Math.max(0,(gx*Lg[0]+gy*Lg[1]+gz*Lg[2])/m),dp=1-(t-t0)*invSpan;
+            const cl=lb&&modo!=='t'?PAL[lb%PAL.length]:[238,228,205];dt[o]=Math.min(255,cl[0]*sh*dp);dt[o+1]=Math.min(255,cl[1]*sh*dp);dt[o+2]=Math.min(255,cl[2]*sh*dp);break;}
+          t+=stp;
         }
-        const p=z*area+y*nx+x;
-        if(vol[p]>=thr){
-          let lb=0;if(SEGM){const xx=x-SEGM.x0,yy=y-SEGM.y0,zz=z-SEGM.z0;if(xx>=0&&yy>=0&&zz>=0&&xx<SEGM.w&&yy<SEGM.h&&zz<SEGM.d)lb=SEGM.lab[(zz*SEGM.h+yy)*SEGM.w+xx];}
-          if((modo==='d'&&!lb)||(modo==='s'&&lb)){t+=stp;continue;}
-          const gx=vol[p-1]-vol[p+1],gy=vol[p-nx]-vol[p+nx],gz=vol[p-area]-vol[p+area],m=Math.hypot(gx,gy,gz)||1;
-          const sh=0.22+0.78*Math.max(0,(gx*Lg[0]+gy*Lg[1]+gz*Lg[2])/m),dp=1-(t-t0)*invSpan;
-          const cl=lb&&modo!=='t'?PAL[lb%PAL.length]:[238,228,205];dt[o]=Math.min(255,cl[0]*sh*dp);dt[o+1]=Math.min(255,cl[1]*sh*dp);dt[o+2]=Math.min(255,cl[2]*sh*dp);break;}
-        t+=stp;
+      }else if(est==='rx'){
+        let acc=0,mx=0;const gain=0.032*stp*(0.45+opVal*1.3);
+        for(let t=t0;t<=t1;){
+          const rx=O0+fx*t,ry=O1+fy*t,rz=O2+fz*t,x=(rx+0.5)|0,y=(ry+0.5)|0,z=(rz+0.5)|0;
+          if(x<1||y<1||z<1||x>=nx1||y>=ny1||z>=nz1){t+=stp;continue;}
+          if(bMax[((z>>3)*by+(y>>3))*bx+(x>>3)]<thr){
+            const bx0=x&~7,by0=y&~7,bz0=z&~7;
+            const tx=ifx?(fx>0?(bx0+7.5-rx)*ifx:(bx0-0.5-rx)*ifx):1e9;
+            const ty=ify?(fy>0?(by0+7.5-ry)*ify:(by0-0.5-ry)*ify):1e9;
+            const tz=ifz?(fz>0?(bz0+7.5-rz)*ifz:(bz0-0.5-rz)*ifz):1e9;
+            const sal=tx<ty?(tx<tz?tx:tz):(ty<tz?ty:tz);
+            const pasos=sal>stp?((sal*invStp)|0):1;
+            t+=(pasos>1?pasos:1)*stp;continue;
+          }
+          const v=vol[z*area+y*nx+x];
+          if(v>=thr){const n=(v-thr)*invRange;acc+=n*n*gain;if(v>mx)mx=v;}
+          t+=stp;
+        }
+        if(acc>0.002){
+          const att=1-Math.exp(-acc),mNorm=(mx-thr)*invRange,val=Math.min(255,Math.round((att*0.72+mNorm*0.28)*255));
+          dt[o]=Math.min(255,Math.round(val*0.92));dt[o+1]=Math.min(255,Math.round(val*0.97));dt[o+2]=val;
+        }
+      }else if(est==='trans'){
+        let ar=0,ag=0,ab=0,aa=0;const boneA=0.055*stp*opVal,toothA=0.22*stp;
+        for(let t=t0;t<=t1&&aa<0.96;){
+          const rx=O0+fx*t,ry=O1+fy*t,rz=O2+fz*t,x=(rx+0.5)|0,y=(ry+0.5)|0,z=(rz+0.5)|0;
+          if(x<1||y<1||z<1||x>=nx1||y>=ny1||z>=nz1){t+=stp;continue;}
+          if(bMax[((z>>3)*by+(y>>3))*bx+(x>>3)]<thr){
+            const bx0=x&~7,by0=y&~7,bz0=z&~7;
+            const tx=ifx?(fx>0?(bx0+7.5-rx)*ifx:(bx0-0.5-rx)*ifx):1e9;
+            const ty=ify?(fy>0?(by0+7.5-ry)*ify:(by0-0.5-ry)*ify):1e9;
+            const tz=ifz?(fz>0?(bz0+7.5-rz)*ifz:(bz0-0.5-rz)*ifz):1e9;
+            const sal=tx<ty?(tx<tz?tx:tz):(ty<tz?ty:tz);
+            const pasos=sal>stp?((sal*invStp)|0):1;
+            t+=(pasos>1?pasos:1)*stp;continue;
+          }
+          const p=z*area+y*nx+x,v=vol[p];
+          if(v>=thr){
+            const isT=v>=toothThr,n=(v-thr)*invRange;
+            const al=Math.min(0.85,isT?toothA*(0.55+n):boneA*(0.35+n));
+            const rem=1-aa,w=al*rem;
+            if(isT){ar+=245*w;ag+=250*w;ab+=255*w;}else{ar+=224*w;ag+=196*w;ab+=156*w;}
+            aa+=w;
+          }
+          t+=stp;
+        }
+        if(aa>0.01){dt[o]=Math.min(255,ar|0);dt[o+1]=Math.min(255,ag|0);dt[o+2]=Math.min(255,ab|0);}
+      }else{
+        let mx=0;
+        for(let t=t0;t<=t1;){
+          const rx=O0+fx*t,ry=O1+fy*t,rz=O2+fz*t,x=(rx+0.5)|0,y=(ry+0.5)|0,z=(rz+0.5)|0;
+          if(x<1||y<1||z<1||x>=nx1||y>=ny1||z>=nz1){t+=stp;continue;}
+          if(bMax[((z>>3)*by+(y>>3))*bx+(x>>3)]<Math.max(thr,mx)){
+            const bx0=x&~7,by0=y&~7,bz0=z&~7;
+            const tx=ifx?(fx>0?(bx0+7.5-rx)*ifx:(bx0-0.5-rx)*ifx):1e9;
+            const ty=ify?(fy>0?(by0+7.5-ry)*ify:(by0-0.5-ry)*ify):1e9;
+            const tz=ifz?(fz>0?(bz0+7.5-rz)*ifz:(bz0-0.5-rz)*ifz):1e9;
+            const sal=tx<ty?(tx<tz?tx:tz):(ty<tz?ty:tz);
+            const pasos=sal>stp?((sal*invStp)|0):1;
+            t+=(pasos>1?pasos:1)*stp;continue;
+          }
+          const v=vol[z*area+y*nx+x];if(v>mx)mx=v;
+          t+=stp;
+        }
+        if(mx>=thr){const g_=Math.min(255,Math.round((mx-thr)*invRange*255));dt[o]=g_;dt[o+1]=g_;dt[o+2]=g_;}
       }
     }}
   g.putImageData(img,0,0);
@@ -1162,7 +1238,21 @@ let v3t=null;function v3Soon(){clearTimeout(v3t);v3t=setTimeout(()=>v3Render(560
 function v3Abrir(){if(!vol)return;$('v3').classList.add('on');v3Render(280);v3Soon();}
 $('b3d').onclick=v3Abrir;$('v3e').onclick=exportarSTL;$('v3x').onclick=()=>$('v3').classList.remove('on');
 document.querySelectorAll('#v3 [data-p]').forEach(b=>b.onclick=()=>{[V3.yaw,V3.pitch]=b.dataset.p.split(',').map(Number);v3Render(280);v3Soon();});
-['v3t','v3a','v3b'].forEach(id=>$(id).oninput=()=>{v3Render(220);v3Soon();});
+function syncV3Estilo(){
+  const est=$('v3est').value,conOp=est==='rx'||est==='trans';
+  if($('v3opWrap'))$('v3opWrap').style.display=conOp?'':'none';
+  if($('p3OpWrap'))$('p3OpWrap').style.display=conOp?'':'none';
+  if($('p3t'))$('p3t').value=$('v3t').value;
+  if($('p3op'))$('p3op').value=$('v3op').value;
+  document.querySelectorAll('#p3Hud [data-v3e]').forEach(b=>b.classList.toggle('on',b.dataset.v3e===est));
+}
+['v3t','v3a','v3b','v3op'].forEach(id=>{if($(id))$(id).oninput=()=>{syncV3Estilo();v3Render(220);v3Soon();v3PaneSoon(120);};});
+if($('v3est'))$('v3est').onchange=()=>{syncV3Estilo();v3Render(260);v3Soon();v3PaneSoon(40);};
+document.querySelectorAll('#p3Hud [data-v3e]').forEach(b=>b.onclick=()=>{
+  $('v3est').value=b.dataset.v3e;syncV3Estilo();v3Pane(220);v3PaneSoon(80);
+});
+if($('p3t'))$('p3t').oninput=()=>{$('v3t').value=$('p3t').value;v3Pane(180);v3PaneSoon(120);};
+if($('p3op'))$('p3op').oninput=()=>{$('v3op').value=$('p3op').value;v3Pane(180);v3PaneSoon(120);};
 $('v3d').onchange=()=>{if(SEGM){const n=segmentar();$('v3i').textContent=n+' dientes/piezas detectados';v3Render(280);v3Soon();}};
 $('v3m').onchange=()=>{if($('v3m').value!=='t'&&!SEGM){const n=segmentar();if(n==null)return($('v3m').value='t');$('v3i').textContent=n+' dientes/piezas detectados (por densidad, aproximado)';}v3Render(280);v3Soon();};
 {const cv=$('c3');let dr=null;
@@ -2033,7 +2123,7 @@ function v3Pane(Wp){
 }
 function v3PaneSoon(ms=700){clearTimeout(v3pT);v3pT=setTimeout(()=>{
   if(!vol||!DIST.vis['3d']||$('v3').classList.contains('on'))return;
-  const sig=JSON.stringify([IMP,NERV.p,NERV.d,V3.yaw,V3.pitch,V3.zoom,$('v3t').value,$('v3m').value,$('v3a').value,$('v3b').value,$('v3s').checked]);
+  const sig=JSON.stringify([IMP,NERV.p,NERV.d,V3.yaw,V3.pitch,V3.zoom,$('v3t').value,$('v3est').value,$('v3op').value,$('v3m').value,$('v3a').value,$('v3b').value,$('v3s').checked]);
   if(sig===v3pSig&&v3pVol===vol)return;v3pSig=sig;v3pVol=vol;v3Pane(420);},ms);}
 {const cv=$('cT');let dr=null,q=0;
   cv.addEventListener('mousedown',e=>{if(e.button!==0||!vol)return;dr=[e.clientX,e.clientY];cv.style.cursor='grabbing';e.preventDefault();});
