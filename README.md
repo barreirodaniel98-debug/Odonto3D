@@ -28,7 +28,7 @@
 - **En Windows (10 / 11):** descarga `-setup.exe`, haz doble clic y sigue *Siguiente → Instalar*. *(Si SmartScreen avisa: Más información → Ejecutar de todas formas).*
 
 ## Qué incluye
-- **Apertura ultrarrápida en Rust:** lee carpetas DICOM (single-frame y multiframe), `.zip`, `.rar` y casos guardados `.o3d` en menos de 1 segundo, ignorando archivos basura de visores antiguos.
+- **Apertura rápida en Rust:** lee carpetas DICOM (single-frame y multiframe), `.zip`, `.rar` y casos guardados `.o3d` en pocos segundos, ignorando archivos basura de visores antiguos.
 - **Implantes 3D reales con Z-buffer:** oclusión real sobre el hueso, roscas helicoidales, pilar, corona, nervio dentario y 4 modos 3D (*Hueso, Rayos X, Translúcido, Brillo máximo*).
 - **Cortes sincronizados y personalizables:** Axial, Panorámica, Transversal, Coronal, Sagital y 3D, con intercambio de vistas (`⇄`), pantalla completa (`⤢`), divisores arrastrables y perfiles guardables.
 - **Medición de precisión e informes PDF:** regla con mira de precisión (clic-arrastrar o clic-clic), ángulos, áreas, hallazgos, exportación DICOM estándar y modo Claro/Oscuro.
