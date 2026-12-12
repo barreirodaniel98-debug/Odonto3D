@@ -179,8 +179,11 @@ pub fn descargar(carpeta: Option<&str>, rel_path: &str) -> Result<PathBuf, Strin
     if rel.is_empty() || Path::new(&rel).is_absolute() || rel.split('/').any(|p| p == ".." || p == ".") {
         return Err("Ruta de archivo en Drive no válida.".to_string());
     }
+    // Copias locales de escaneres bajados de Drive: carpeta privada del usuario y se borran a los 7 dias.
     let cache_dir = std::env::temp_dir().join("scan3d-drive-cache");
     fs::create_dir_all(&cache_dir).map_err(|e| e.to_string())?;
+    crate::carpeta_privada(&cache_dir);
+    crate::limpiar_antiguos(&cache_dir, 7);
     let dest = cache_dir.join(rel.replace('/', "__"));
     let remote_src = if c.is_empty() {
         format!("{REMOTE}:{rel}")

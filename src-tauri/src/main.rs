@@ -63,12 +63,42 @@ struct Reciente {
     fecha: String,
 }
 
+/// Crea la carpeta y la deja accesible solo para el usuario actual (Mac/Linux).
+/// En Windows, %APPDATA% y %TEMP% ya son privadas de cada usuario.
+pub(crate) fn carpeta_privada(dir: &Path) {
+    let _ = fs::create_dir_all(dir);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o700));
+    }
+}
+
+/// Borra de `dir` los archivos con mas de `dias` de antiguedad (copias temporales de pacientes).
+pub(crate) fn limpiar_antiguos(dir: &Path, dias: u64) {
+    let limite = std::time::Duration::from_secs(dias * 24 * 60 * 60);
+    if let Ok(rd) = fs::read_dir(dir) {
+        for e in rd.flatten() {
+            let viejo = e
+                .metadata()
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| t.elapsed().ok())
+                .map(|d| d > limite)
+                .unwrap_or(false);
+            if viejo && e.path().is_file() {
+                let _ = fs::remove_file(e.path());
+            }
+        }
+    }
+}
+
 fn data_dir(app: &AppHandle) -> PathBuf {
     let dir = app
         .path()
         .app_data_dir()
         .unwrap_or_else(|_| PathBuf::from("."));
-    let _ = fs::create_dir_all(&dir);
+    carpeta_privada(&dir);
     dir
 }
 
@@ -587,7 +617,11 @@ async fn informe(
     let Some(browser) = find_pdf_browser() else {
         // Respaldo universal (ej. Mac solo con Safari): abre el informe listo para imprimir / guardar como PDF (⌘P)
         let stem = default_name.trim_end_matches(".pdf");
-        let html_path = std::env::temp_dir().join(format!("{stem}.html"));
+        // Va a una carpeta privada de la app (no a la carpeta temporal compartida) y se borra al dia siguiente.
+        let dir_imp = data_dir(&app).join("impresion");
+        carpeta_privada(&dir_imp);
+        limpiar_antiguos(&dir_imp, 1);
+        let html_path = dir_imp.join(format!("{stem}.html"));
         let printable = html.replace(
             "style-src 'unsafe-inline'",
             "style-src 'unsafe-inline'; script-src 'unsafe-inline'",
@@ -1489,4 +1523,35 @@ fn main() {
         #[cfg(not(target_os = "macos"))]
         let _ = (app_handle, event);
     });
+}
+
+#[cfg(test)]
+mod pruebas_archivos_privados {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn carpeta_privada_solo_del_usuario() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = tempfile::tempdir().unwrap();
+        let d = base.path().join("datos");
+        fs::create_dir_all(&d).unwrap();
+        fs::set_permissions(&d, fs::Permissions::from_mode(0o755)).unwrap();
+        carpeta_privada(&d);
+        assert_eq!(fs::metadata(&d).unwrap().permissions().mode() & 0o777, 0o700);
+    }
+
+    #[test]
+    fn limpiar_antiguos_borra_solo_lo_viejo() {
+        let base = tempfile::tempdir().unwrap();
+        let viejo = base.path().join("viejo.o3d");
+        let nuevo = base.path().join("nuevo.o3d");
+        fs::write(&viejo, b"x").unwrap();
+        fs::write(&nuevo, b"y").unwrap();
+        let hace_10_dias = std::time::SystemTime::now() - std::time::Duration::from_secs(10 * 24 * 3600);
+        fs::File::options().write(true).open(&viejo).unwrap().set_modified(hace_10_dias).unwrap();
+        limpiar_antiguos(base.path(), 7);
+        assert!(!viejo.exists());
+        assert!(nuevo.exists());
+    }
 }

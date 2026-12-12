@@ -49,6 +49,12 @@ npx tauri build
 cargo build --release -p scan3d-web
 ```
 
+**Servidor web con clave.** `scan3d-web` pide una clave antes de dejar subir, ver o descargar escáneres, y cada navegador ve solo los casos que subió.
+
+- En tu propio equipo (sin variables): escucha solo en `127.0.0.1` e imprime un enlace de entrada con una clave nueva en cada arranque.
+- Abierto a la red o en un VPS: `HOST=0.0.0.0 SCAN3D_CLAVE='una-clave-de-12-o-mas' scan3d-web`. Sin `SCAN3D_CLAVE` no arranca.
+- Ponlo detrás de https (por ejemplo Caddy o Nginx) y agrega `SCAN3D_HTTPS=1`; sin https la clave y los escáneres viajan sin cifrar.
+
 ## Actualizaciones firmadas (para el autor)
 
 Scan 3D solo instala una versión nueva, o aplica un parche de estilo, si viene firmado con tu clave. Los pasos completos, con los comandos para Mac, están en [ACTUALIZACIONES_FIRMADAS.md](ACTUALIZACIONES_FIRMADAS.md). En resumen:
