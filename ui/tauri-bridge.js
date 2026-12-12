@@ -43,6 +43,7 @@
     }),
     rutaDeArchivo: () => '',
     voltearVolumen: (eje) => invoke('voltear_volumen', { eje }),
+    diagnostico: (modo) => invoke('generar_diagnostico', { modo: modo || null }),
     onMenu: (fn) => { event.listen('menu', (e) => fn(e.payload)); },
     onAbrirVdc: (fn) => { event.listen('abrir-vdc', (e) => fn(e.payload)); },
     onAbrirDicom: (fn) => { event.listen('abrir-dicom', (e) => fn(e.payload)); },

@@ -1,6 +1,6 @@
 [package]
 name = "scan3d-rust"
-version = "1.3.0"
+version = "1.4.0"
 description = "Scan 3D: visor CBCT dental en Rust (Tauri v2)"
 authors = ["odontOS"]
 edition = "2021"

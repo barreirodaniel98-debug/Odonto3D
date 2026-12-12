@@ -4,8 +4,8 @@ mod drive;
 
 use base64::Engine;
 use scan3d_core::{
-    detect_input_kind, flip_volume, load_input_with_progress, read_oim_with_progress,
-    write_dicom_zip, write_oim, CachedCompressed, InputKind,
+    detect_input_kind, diagnose_input, flip_volume, load_input_with_progress,
+    read_oim_with_progress, write_dicom_zip, write_oim, CachedCompressed, InputKind,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -952,6 +952,74 @@ fn is_case_ext(p: &str) -> bool {
 }
 
 #[tauri::command]
+async fn generar_diagnostico(app: AppHandle, modo: Option<String>) -> Result<Value, String> {
+    let is_file = modo.as_deref() == Some("archivo");
+    let app_pick = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        if is_file {
+            app_pick
+                .dialog()
+                .file()
+                .set_title("Selecciona el archivo del escáner a diagnosticar (.zip, .rar, .dcm…)")
+                .blocking_pick_file()
+        } else {
+            app_pick
+                .dialog()
+                .file()
+                .set_title("Selecciona la carpeta del escáner a diagnosticar")
+                .blocking_pick_folder()
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    let Some(fp) = picked else {
+        return Ok(Value::Null);
+    };
+    let chosen = fp.into_path().map_err(|e| e.to_string())?;
+
+    let rep = tauri::async_runtime::spawn_blocking(move || diagnose_input(&chosen))
+        .await
+        .map_err(|e| e.to_string())?;
+    let val = match rep {
+        Ok(v) => v,
+        Err(msg) => return Ok(json!({ "error": msg })),
+    };
+
+    let pretty = serde_json::to_string_pretty(&val).map_err(|e| e.to_string())?;
+    let app_save = app.clone();
+    let desk = app
+        .path()
+        .desktop_dir()
+        .ok()
+        .or_else(|| app.path().download_dir().ok());
+    let save_picked = tauri::async_runtime::spawn_blocking(move || {
+        let mut dlg = app_save
+            .dialog()
+            .file()
+            .set_title("Guardar diagnóstico anónimo de compatibilidad")
+            .set_file_name("diagnostico_escaner_odonto3d.json")
+            .add_filter("Diagnóstico JSON", &["json"]);
+        if let Some(d) = desk {
+            dlg = dlg.set_directory(d);
+        }
+        dlg.blocking_save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    let Some(sfp) = save_picked else {
+        return Ok(Value::Null);
+    };
+    let mut dest = sfp.into_path().map_err(|e| e.to_string())?;
+    if dest.extension().and_then(|e| e.to_str()) != Some("json") {
+        dest.set_extension("json");
+    }
+    fs::write(&dest, pretty).map_err(|e| e.to_string())?;
+    Ok(json!({ "ok": true, "path": dest.to_string_lossy() }))
+}
+
+#[tauri::command]
 fn inicial(state: State<'_, AppState>) -> Value {
     state.inicial_leido.store(true, Ordering::Relaxed);
     let pend = state.pendiente.lock().unwrap().take();
@@ -1270,7 +1338,8 @@ fn main() {
             drive_conectar,
             drive_listar,
             drive_abrir,
-            drive_subir
+            drive_subir,
+            generar_diagnostico
         ])
         .build(tauri::generate_context!())
         .expect("error building Scan 3D");

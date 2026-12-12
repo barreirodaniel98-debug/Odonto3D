@@ -347,6 +347,7 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
    <div id="recw" style="display:none"><h3>Recientes</h3><div id="rec"></div></div>
    <button class="big" id="sBack" style="display:none;margin-top:auto">Volver al caso abierto</button>
    <div id="smsg"></div>
+   <button type="button" id="sDiag" style="margin-top:8px;background:transparent;border:1px dashed var(--line);color:var(--mut);font-size:12px;padding:8px 10px;border-radius:10px;text-align:left;cursor:pointer">¿Tu escáner no abre bien? <b style="color:var(--tx)">Generar diagnóstico sin datos del paciente…</b></button>
   </div>
   <div class="st-col" id="drvPanel">
    <div class="drv-hdr">
@@ -498,7 +499,16 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
    <div><b>⌘ /</b><span>Esta ayuda</span></div><div><b>Rueda</b><span>Cambiar de corte (⇧ = de 10 en 10)</span></div><div><b>⌘ + rueda</b><span>Zoom en el cursor</span></div><div><b>Clic derecho + arrastrar</b><span>Mover la imagen con zoom</span></div>
   </div>
  </div>
- <div class="row" style="margin-top:14px"><span id="verTxt" style="color:var(--mut);flex:1"></span><button id="bBuscarAct">Buscar actualizaciones</button><button id="ayCerrar" class="pri">Cerrar</button></div>
+ <div class="row" style="margin-top:14px"><span id="verTxt" style="color:var(--mut);flex:1"></span><button id="bDiagAyuda">Diagnóstico de escáner…</button><button id="bBuscarAct">Buscar actualizaciones</button><button id="ayCerrar" class="pri">Cerrar</button></div>
+</div></div>
+<div id="diagDlg" class="off"><div class="mbox" style="width:460px">
+ <h3>Diagnóstico anónimo de compatibilidad</h3>
+ <p style="color:var(--mut);line-height:1.5">Crea un archivo liviano (<code>.json</code>) solo con la marca del tomógrafo y la estructura técnica de los cortes. <b>No incluye nombre del paciente, cédula, clínica ni imágenes.</b></p>
+ <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+  <button id="dDiagCarp" class="pri" style="padding:10px 12px;text-align:left"><b>Diagnosticar una carpeta DICOM…</b><small style="display:block;opacity:.85;font-weight:400">Si el escáner ya está descomprimido en una carpeta</small></button>
+  <button id="dDiagArch" style="padding:10px 12px;text-align:left"><b>Diagnosticar un archivo (.ZIP, .RAR, .DCM…)</b><small style="display:block;color:var(--mut);font-weight:400">Si el escáner viene en un solo archivo o comprimido</small></button>
+ </div>
+ <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="dDiagNo">Cancelar</button></div>
 </div></div>
 <div class="v3" id="v3"><div class="bar"><b>Vista 3D</b>
   <button data-p="0,0">Frente</button><button data-p="1.571,0">Lateral der.</button><button data-p="-1.571,0">Lateral izq.</button><button data-p="3.1416,0">Atrás</button><button data-p="0,1.5708">Arriba</button>
@@ -2368,6 +2378,22 @@ async function recientes(){
   }
 }
 $('sBack').onclick=()=>$('start').classList.add('off');$('sDicom').onclick=()=>abrirDicom(null,'carpeta');if($('sDicomZip'))$('sDicomZip').onclick=()=>abrirDicom(null,'archivo');$('sVdc').onclick=()=>abrirVdc();$('bOpen').onclick=elegir;
+function abrirDiagDlg(){$('ayuda').classList.add('off');$('diagDlg').classList.remove('off');}
+async function ejecutarDiag(modo){
+  $('diagDlg').classList.add('off');
+  if(!api.diagnostico)return toast('Disponible en la aplicación de escritorio');
+  mostrarCarga(true,'Analizando estructura técnica…','Sin leer imágenes ni datos del paciente',null);
+  let r;
+  try{r=await api.diagnostico(modo);}finally{mostrarCarga(false);}
+  if(!r)return;
+  if(r.error)return toast('Diagnóstico: '+r.error,5000);
+  toast('Diagnóstico anónimo guardado. Envíalo para agregar soporte a esa marca de escáner.',6000);
+}
+if($('sDiag'))$('sDiag').onclick=abrirDiagDlg;
+if($('bDiagAyuda'))$('bDiagAyuda').onclick=abrirDiagDlg;
+if($('dDiagNo'))$('dDiagNo').onclick=()=>$('diagDlg').classList.add('off');
+if($('dDiagCarp'))$('dDiagCarp').onclick=()=>ejecutarDiag('carpeta');
+if($('dDiagArch'))$('dDiagArch').onclick=()=>ejecutarDiag('archivo');
 async function voltearVol(eje){
   if(!vol)return toast('Abre primero un escáner');
   const area=nx*ny;
