@@ -4135,7 +4135,7 @@ dependencies = [
 
 [[package]]
 name = "scan3d-core"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "chrono",
  "dicom-core",
@@ -4154,7 +4154,7 @@ dependencies = [
 
 [[package]]
 name = "scan3d-rust"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4171,7 +4171,7 @@ dependencies = [
 
 [[package]]
 name = "scan3d-web"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "axum",
  "scan3d-core",
