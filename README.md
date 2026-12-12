@@ -51,7 +51,7 @@ cargo build --release -p scan3d-web
 
 ## Actualizaciones firmadas (para el autor)
 
-Scan 3D solo instala una versión nueva, o aplica un parche de estilo, si viene firmado con tu clave. Para activarlo una vez:
+Scan 3D solo instala una versión nueva, o aplica un parche de estilo, si viene firmado con tu clave. Los pasos completos, con los comandos para Mac, están en [ACTUALIZACIONES_FIRMADAS.md](ACTUALIZACIONES_FIRMADAS.md). En resumen:
 
 1. En tu computador: `pip install cryptography` y luego `python scripts/firma.py generar` (puedes usar la misma clave que en OdontoRX).
 2. Copia la clave **pública** en `FIRMA_PUBLICA` dentro de `src-tauri/src/main.rs` y haz commit.
