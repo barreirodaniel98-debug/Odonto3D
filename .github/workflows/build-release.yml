@@ -17,9 +17,13 @@ jobs:
           - platform: macos-latest
             label: macOS-Apple-Silicon
             args: '--bundles dmg'
+            papel: instalador-macos
+            instalador: target/release/bundle/dmg/*.dmg
           - platform: windows-latest
             label: Windows-x64
             args: '--bundles nsis'
+            papel: instalador-windows
+            instalador: target/release/bundle/nsis/*-setup.exe
 
     runs-on: ${{ matrix.platform }}
 
@@ -40,6 +44,26 @@ jobs:
       - name: Build Scan 3D installer
         run: npx tauri build ${{ matrix.args }}
 
+      - name: Pruebas del motor
+        run: cargo test -p scan3d-core
+
+      - name: Firmar instalador y parche de estilo
+        shell: bash
+        env:
+          ODONTO3D_FIRMA_PRIVADA: ${{ secrets.ODONTO3D_FIRMA_PRIVADA }}
+        run: |
+          if [ -z "$ODONTO3D_FIRMA_PRIVADA" ]; then
+            echo "::warning::Falta el secreto ODONTO3D_FIRMA_PRIVADA: la release sale sin firma y la app no la instalara"
+            exit 0
+          fi
+          python -m pip install --quiet cryptography
+          for f in ${{ matrix.instalador }}; do
+            python scripts/firma.py firmar ${{ matrix.papel }} "$f"
+          done
+          if [ "${{ matrix.papel }}" = "instalador-macos" ]; then
+            python scripts/firma.py firmar style-override.css ui/style-override.css
+          fi
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -56,4 +80,8 @@ jobs:
           generate_release_notes: true
           files: |
             target/release/bundle/dmg/*.dmg
+            target/release/bundle/dmg/*.dmg.sig
             target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/nsis/*-setup.exe.sig
+            ui/style-override.css
+            ui/style-override.css.sig

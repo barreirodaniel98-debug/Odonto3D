@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 const TOL_HUECO: f64 = 1.5;
 const TOL_INCL: f64 = 0.9998476951563913; // cos(1 deg)
 const TOL_ISO: f64 = 0.001;
-const MAX_VOL: usize = 1_610_612_736; // 1.5 GB
+use crate::{MAX_EJE, MAX_VOL_BYTES as MAX_VOL};
 
 // Secuencias Enhanced CT / Enhanced Multiframe CBCT (Planmeca, Carestream, NewTom, Morita, Vatech, i-CAT)
 const TAG_SHARED_FG: Tag = Tag(0x5200, 0x9229);
@@ -830,6 +830,9 @@ where
     } else {
         (s.cols, s.rows, s.sl.len())
     };
+    if est_dims.0 > MAX_EJE || est_dims.1 > MAX_EJE || est_dims.2 > MAX_EJE {
+        return Err("El estudio tiene dimensiones fuera de rango y no se puede abrir.".to_string());
+    }
     if est_dims.0.saturating_mul(est_dims.1).saturating_mul(est_dims.2) > MAX_VOL {
         return Err("El estudio es demasiado grande para abrirlo (máximo 1,5 GB).".to_string());
     }

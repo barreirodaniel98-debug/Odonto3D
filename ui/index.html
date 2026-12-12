@@ -1626,12 +1626,19 @@ function aplicarEstiloRemoto(css){
 }
 function mostrarDialogoActualizacion(r){
   $('updTit').textContent='Nueva versión disponible (v'+r.ultima+')';
-  $('updSub').textContent='Tienes instalada la versión v'+r.actual+'. ¿Quieres actualizar ahora?';
+  $('updSub').textContent='Tienes instalada la versión v'+r.actual+'. '+(r.instalable?'¿Quieres actualizar ahora?':'Esta versión no se puede verificar como firmada por el autor, así que no se instalará desde aquí.');
   const limpio=(r.notas||'').replace(/^#+\s*/gm,'').trim();
   $('updNotas').textContent=limpio||'Mejoras de rendimiento, estabilidad y correcciones generales respecto a la versión anterior.';
   $('updDlg').classList.remove('off');
   $('updNo').onclick=()=>$('updDlg').classList.add('off');
-  $('updOk').onclick=()=>{$('updDlg').classList.add('off');api.abrirUrl(r.descargaUrl||r.url);};
+  $('updOk').style.display=r.instalable?'':'none';
+  // La app descarga el instalador, comprueba la firma del autor y solo entonces lo abre.
+  $('updOk').onclick=async()=>{
+    $('updOk').disabled=true;toast('Descargando y verificando la actualización…',6000);
+    try{const x=await api.instalarActualizacion();$('updDlg').classList.add('off');toast('Actualización v'+x.version+' verificada. Se abrió el instalador; cierra Scan 3D y sigue sus pasos.',8000);}
+    catch(e){toast(String((e&&e.message)||e||'No se pudo instalar la actualización'),6000);}
+    $('updOk').disabled=false;
+  };
 }
 async function actualizar(avisar){
   const r=await api.buscarActualizacion();

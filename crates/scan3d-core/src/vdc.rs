@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 const MAX_HEADER_BYTES: usize = 128 * 1024 * 1024;
-const MAX_VOL_BYTES: usize = 1024 * 1024 * 1024; // 1 GB
+use crate::{MAX_EJE, MAX_VOL_BYTES};
 const DANADO: &str = "El caso está dañado o fue modificado. Ábralo desde una copia de respaldo.";
 
 #[derive(Debug, Clone)]
@@ -165,7 +165,7 @@ where
     let ny = meta.get("ny").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
     let nz = meta.get("nz").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
     let sp = meta.get("sp").and_then(|v| v.as_f64()).unwrap_or(0.0);
-    if nx == 0 || ny == 0 || nz == 0 || nx > 2048 || ny > 2048 || nz > 2048 || !sp.is_finite() || sp <= 0.0 {
+    if nx == 0 || ny == 0 || nz == 0 || nx > MAX_EJE || ny > MAX_EJE || nz > MAX_EJE || !sp.is_finite() || sp <= 0.0 {
         return Err(DANADO.to_string());
     }
     let total = nx
@@ -261,7 +261,14 @@ pub fn write_oim(
     let nx = meta.get("nx").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
     let ny = meta.get("ny").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
     let nz = meta.get("nz").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
-    if nx * ny * nz != vol.len() {
+    // Mismos límites que read_oim: nunca guardar un caso que luego no se pueda reabrir.
+    if nx == 0 || ny == 0 || nz == 0 || nx > MAX_EJE || ny > MAX_EJE || nz > MAX_EJE || vol.len() > MAX_VOL_BYTES {
+        return Err(
+            "No se pudo guardar: el caso supera el tamaño máximo (1,5 GB) y no se podría volver a abrir."
+                .to_string(),
+        );
+    }
+    if nx.checked_mul(ny).and_then(|v| v.checked_mul(nz)) != Some(vol.len()) {
         return Err(
             "No se pudo guardar: los datos del caso no están completos. Vuelva a abrir el caso e inténtelo de nuevo."
                 .to_string(),
@@ -373,5 +380,31 @@ mod tests {
         assert_eq!(r.vol, vol);
         let w2 = write_oim(&path, &meta, &state, &vol, r.comp.as_ref()).unwrap();
         assert!(w2.rapido);
+    }
+
+    /// Antes, un eje de más de 2048 vóxeles se guardaba pero al reabrir salía "dañado".
+    #[test]
+    fn caso_con_eje_mayor_de_2048_se_reabre() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("largo.oim");
+        let (nx, ny, nz) = (2600usize, 3usize, 2usize);
+        let vol: Vec<u8> = (0..(nx * ny * nz)).map(|i| ((i * 7) & 255) as u8).collect();
+        let meta = serde_json::json!({ "nx": nx, "ny": ny, "nz": nz, "sp": 0.1 });
+        let state = serde_json::json!({});
+        write_oim(&path, &meta, &state, &vol, None).unwrap();
+        let r = read_oim(&path).unwrap();
+        assert_eq!(r.vol, vol);
+    }
+
+    #[test]
+    fn no_guarda_lo_que_no_podria_reabrir() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("malo.oim");
+        let n = crate::MAX_EJE + 1;
+        let vol = vec![0u8; n];
+        let meta = serde_json::json!({ "nx": n, "ny": 1, "nz": 1, "sp": 0.1 });
+        let err = write_oim(&path, &meta, &serde_json::json!({}), &vol, None).unwrap_err();
+        assert!(err.contains("tamaño máximo"));
+        assert!(!path.exists());
     }
 }

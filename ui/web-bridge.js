@@ -137,6 +137,7 @@
     cargaFallo: async () => true,
     sucio: () => {},
     buscarActualizacion: async () => ({ actual: '1.4.1-web', nueva: false }),
+    instalarActualizacion: async () => { throw new Error('No disponible en la versión web'); },
     diagnostico: async () => ({ error: 'Disponible en la aplicación de escritorio (Mac y Windows).' }),
     abrirUrl: (u) => { if (/^https:\/\//.test(u)) window.open(u, '_blank', 'noopener'); },
     infoEquipo: async () => ({ cores: navigator.hardwareConcurrency || 4, ramGb: navigator.deviceMemory || 0 }),

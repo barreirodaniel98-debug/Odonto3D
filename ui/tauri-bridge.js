@@ -28,6 +28,7 @@
     cargaFallo: () => invoke('carga_fallo'),
     sucio: (v) => { invoke('sucio', { v: !!v }).catch(() => {}); },
     buscarActualizacion: () => invoke('buscar_actualizacion'),
+    instalarActualizacion: () => invoke('instalar_actualizacion'),
     abrirUrl: (url) => invoke('abrir_url', { url }),
     infoEquipo: () => invoke('info_equipo'),
     driveEstado: (carpeta) => invoke('drive_estado', { carpeta: carpeta || null }),

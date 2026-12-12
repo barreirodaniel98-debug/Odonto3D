@@ -49,5 +49,15 @@ npx tauri build
 cargo build --release -p scan3d-web
 ```
 
+## Actualizaciones firmadas (para el autor)
+
+Scan 3D solo instala una versión nueva, o aplica un parche de estilo, si viene firmado con tu clave. Para activarlo una vez:
+
+1. En tu computador: `pip install cryptography` y luego `python scripts/firma.py generar` (puedes usar la misma clave que en OdontoRX).
+2. Copia la clave **pública** en `FIRMA_PUBLICA` dentro de `src-tauri/src/main.rs` y haz commit.
+3. Guarda la clave **privada** como secreto `ODONTO3D_FIRMA_PRIVADA` en GitHub (Settings → Secrets and variables → Actions) y en un lugar seguro. Nunca la subas al repositorio.
+
+Desde entonces, cada release publica junto al instalador y al `style-override.css` su `.sig`. La app descarga el instalador, comprueba la firma y recién ahí lo abre; si la firma falta o no coincide, no instala nada.
+
 ## Licencia
 Copyright (C) 2026 icris98 — GNU GPLv3 (ver [LICENSE](LICENSE)).

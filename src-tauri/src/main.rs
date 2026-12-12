@@ -1060,103 +1060,223 @@ fn parse_semver(v: &str) -> (u32, u32, u32) {
     )
 }
 
+/// Clave pública ed25519 del autor (base64). Se genera con:  python scripts/firma.py generar
+/// Mientras esté vacía, la app no aplica estilos remotos ni instala nada: solo avisa de la versión nueva.
+const FIRMA_PUBLICA: &str = "";
+const CSS_FIRMADO: &str = "style-override.firmado.css";
+const LIMITE_INSTALADOR: u64 = 1024 * 1024 * 1024;
+
+fn papel_instalador() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "instalador-macos"
+    } else {
+        "instalador-windows"
+    }
+}
+
+fn es_instalador(nombre: &str) -> bool {
+    if cfg!(target_os = "macos") {
+        nombre.ends_with(".dmg")
+    } else {
+        nombre.ends_with("-setup.exe")
+    }
+}
+
+/// (nombre en minúsculas, url) de los archivos de la release.
+fn assets_release(j: &Value) -> Vec<(String, String)> {
+    j.get("assets")
+        .and_then(|a| a.as_array())
+        .map(|v| {
+            v.iter()
+                .filter_map(|a| {
+                    let n = a.get("name")?.as_str()?.to_ascii_lowercase();
+                    let u = a.get("browser_download_url")?.as_str()?.to_string();
+                    (!u.is_empty()).then_some((n, u))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn url_de<'a>(assets: &'a [(String, String)], nombre: &str) -> Option<&'a str> {
+    assets.iter().find(|(n, _)| n == nombre).map(|(_, u)| u.as_str())
+}
+
+/// Instalador de este sistema y su firma, si la release trae ambos.
+fn instalador_firmado(assets: &[(String, String)]) -> Option<(String, String)> {
+    assets.iter().find_map(|(n, u)| {
+        if !es_instalador(n) {
+            return None;
+        }
+        let sig = url_de(assets, &format!("{n}.sig"))?;
+        Some((u.clone(), sig.to_string()))
+    })
+}
+
+async fn texto_corto(client: &reqwest::Client, url: &str, limite: usize) -> Option<String> {
+    let r = client.get(url).send().await.ok()?;
+    if !r.status().is_success() {
+        return None;
+    }
+    let b = r.bytes().await.ok()?;
+    (b.len() <= limite).then(|| String::from_utf8_lossy(&b).into_owned())
+}
+
+async fn ultima_release(client: &reqwest::Client) -> Result<Value, String> {
+    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
+    match client.get(url).send().await {
+        Ok(r) if r.status().is_success() => r.json::<Value>().await.map_err(|_| "No se pudo leer la respuesta".to_string()),
+        Ok(r) if r.status().as_u16() == 404 => Err("Todavía no hay versiones publicadas".to_string()),
+        _ => Err("Sin conexión".to_string()),
+    }
+}
+
 #[tauri::command]
 async fn buscar_actualizacion(app: AppHandle) -> Value {
     let actual = app.package_info().version.to_string();
-    let css_cache_path = data_dir(&app).join("style-override.css");
-    let cached_css = fs::read_to_string(&css_cache_path).ok().filter(|s| !s.trim().is_empty());
-    let client = match reqwest::Client::builder()
-        .user_agent("Scan-3D")
-        .build()
-    {
+    let css_cache_path = data_dir(&app).join(CSS_FIRMADO);
+    // El caché solo se escribe después de verificar la firma, y solo se usa si hay clave configurada.
+    let cached_css = (!FIRMA_PUBLICA.is_empty())
+        .then(|| fs::read_to_string(&css_cache_path).ok())
+        .flatten()
+        .filter(|s| !s.trim().is_empty());
+    let client = match reqwest::Client::builder().user_agent("Scan-3D").build() {
         Ok(c) => c,
         Err(_) => return json!({ "error": "Sin conexión", "actual": actual, "estiloCss": cached_css }),
     };
-    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
-    match client.get(url).send().await {
-        Ok(r) if r.status().is_success() => {
-            if let Ok(j) = r.json::<Value>().await {
-                let ver = j
-                    .get("tag_name")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .trim_start_matches('v')
-                    .to_string();
-                let html_url = j
-                    .get("html_url")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                let notas = j
-                    .get("body")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .chars()
-                    .take(1500)
-                    .collect::<String>();
-                let v_new = parse_semver(&ver);
-                let v_cur = parse_semver(&actual);
-                let nueva = !ver.is_empty() && v_new > v_cur;
-                let importante = nueva && (v_new.0 > v_cur.0 || v_new.1 > v_cur.1);
-                let solo_estilo = nueva && !importante;
+    let j = match ultima_release(&client).await {
+        Ok(j) => j,
+        Err(e) => return json!({ "error": e, "actual": actual, "estiloCss": cached_css }),
+    };
+    let ver = j
+        .get("tag_name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim_start_matches('v')
+        .to_string();
+    let html_url = j.get("html_url").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let notas = j
+        .get("body")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .chars()
+        .take(1500)
+        .collect::<String>();
+    let v_new = parse_semver(&ver);
+    let v_cur = parse_semver(&actual);
+    let nueva = !ver.is_empty() && v_new > v_cur;
+    let importante = nueva && (v_new.0 > v_cur.0 || v_new.1 > v_cur.1);
+    let solo_estilo = nueva && !importante;
+    let assets = assets_release(&j);
+    // Se ofrece instalar solo si la release trae el instalador con su firma; la firma se comprueba al descargar.
+    let instalable = !FIRMA_PUBLICA.is_empty() && instalador_firmado(&assets).is_some();
 
-                // Detectar instalador directo según sistema operativo y buscar parche de estilo opcional
-                let mut descarga_url = html_url.clone();
-                let mut css_asset_url: Option<String> = None;
-                if let Some(assets) = j.get("assets").and_then(|a| a.as_array()) {
-                    let want_ext = if cfg!(target_os = "macos") { ".dmg" } else { ".exe" };
-                    for a in assets {
-                        let name = a.get("name").and_then(|v| v.as_str()).unwrap_or("").to_ascii_lowercase();
-                        let dl = a.get("browser_download_url").and_then(|v| v.as_str()).unwrap_or("");
-                        if name == "style-override.css" && !dl.is_empty() {
-                            css_asset_url = Some(dl.to_string());
-                        } else if name.ends_with(want_ext) && !dl.is_empty() {
-                            descarga_url = dl.to_string();
-                        }
-                    }
+    // Parche de estilo: solo desde el archivo de la release y solo con firma válida.
+    // Ya no se usa la rama main como respaldo.
+    let mut estilo_css = cached_css;
+    let mut estilo_auto = false;
+    if solo_estilo && !FIRMA_PUBLICA.is_empty() {
+        if let (Some(css_url), Some(sig_url)) = (
+            url_de(&assets, "style-override.css"),
+            url_de(&assets, "style-override.css.sig"),
+        ) {
+            if let (Some(txt), Some(sig)) = (
+                texto_corto(&client, css_url, 131_072).await,
+                texto_corto(&client, sig_url, 4096).await,
+            ) {
+                if scan3d_core::firma::verificar(FIRMA_PUBLICA, "style-override.css", txt.as_bytes(), &sig) {
+                    let _ = fs::write(&css_cache_path, &txt);
+                    estilo_css = Some(txt);
+                    estilo_auto = true;
                 }
-
-                // Si es un cambio menor de estilo (parche X.Y.Z), descargar y aplicar style-override.css automáticamente
-                let mut estilo_css = cached_css;
-                let mut estilo_auto = false;
-                if solo_estilo {
-                    let css_src = css_asset_url.unwrap_or_else(|| {
-                        format!("https://raw.githubusercontent.com/{REPO}/main/ui/style-override.css")
-                    });
-                    if let Ok(resp) = client.get(&css_src).send().await {
-                        if resp.status().is_success() {
-                            if let Ok(txt) = resp.text().await {
-                                if txt.len() <= 131_072 && !txt.to_ascii_lowercase().contains("<script") {
-                                    let _ = fs::write(&css_cache_path, &txt);
-                                    estilo_css = Some(txt);
-                                    estilo_auto = true;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                json!({
-                    "actual": actual,
-                    "ultima": ver,
-                    "nueva": nueva,
-                    "importante": importante,
-                    "soloEstilo": solo_estilo,
-                    "estiloAuto": estilo_auto,
-                    "estiloCss": estilo_css,
-                    "url": html_url,
-                    "descargaUrl": descarga_url,
-                    "notas": notas
-                })
-            } else {
-                json!({ "error": "No se pudo leer la respuesta", "actual": actual, "estiloCss": cached_css })
             }
         }
-        Ok(r) if r.status().as_u16() == 404 => {
-            json!({ "error": "Todavía no hay versiones publicadas", "actual": actual, "estiloCss": cached_css })
-        }
-        _ => json!({ "error": "Sin conexión", "actual": actual, "estiloCss": cached_css }),
     }
+
+    json!({
+        "actual": actual,
+        "ultima": ver,
+        "nueva": nueva,
+        "importante": importante,
+        "soloEstilo": solo_estilo,
+        "estiloAuto": estilo_auto,
+        "estiloCss": estilo_css,
+        "instalable": instalable,
+        "url": html_url,
+        "notas": notas
+    })
+}
+
+/// Descarga el instalador de la última release, comprueba la firma del autor y solo entonces lo abre.
+/// Si la firma falta o no coincide, borra la descarga y no abre nada.
+#[tauri::command]
+async fn instalar_actualizacion(app: AppHandle) -> Result<Value, String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Write as _;
+    if FIRMA_PUBLICA.is_empty() {
+        return Err("Esta copia de Scan 3D no tiene clave de firma configurada.".into());
+    }
+    let actual = app.package_info().version.to_string();
+    let client = reqwest::Client::builder()
+        .user_agent("Scan-3D")
+        .build()
+        .map_err(|_| "Sin conexión".to_string())?;
+    let j = ultima_release(&client).await?;
+    let ver = j
+        .get("tag_name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim_start_matches('v')
+        .to_string();
+    if ver.is_empty() || parse_semver(&ver) <= parse_semver(&actual) {
+        return Err("No hay una versión nueva.".into());
+    }
+    let assets = assets_release(&j);
+    let (url, sig_url) = instalador_firmado(&assets)
+        .ok_or_else(|| "La versión nueva no viene firmada, así que no se instala.".to_string())?;
+    let sig = texto_corto(&client, &sig_url, 4096)
+        .await
+        .ok_or_else(|| "No se pudo descargar la firma.".to_string())?;
+
+    let dir = app.path().download_dir().unwrap_or_else(|_| std::env::temp_dir());
+    let ext = if cfg!(target_os = "macos") { "dmg" } else { "exe" };
+    let final_path = dir.join(format!("Scan3D-{ver}.{ext}"));
+    let tmp_path = dir.join(format!("Scan3D-{ver}.{ext}.parcial"));
+    let descarga = async {
+        let mut r = client.get(&url).send().await.map_err(|_| ())?;
+        if !r.status().is_success() {
+            return Err(());
+        }
+        let mut f = fs::File::create(&tmp_path).map_err(|_| ())?;
+        let mut h = Sha256::new();
+        let mut total: u64 = 0;
+        while let Some(c) = r.chunk().await.map_err(|_| ())? {
+            total += c.len() as u64;
+            if total > LIMITE_INSTALADOR {
+                return Err(());
+            }
+            h.update(&c);
+            f.write_all(&c).map_err(|_| ())?;
+        }
+        f.flush().map_err(|_| ())?;
+        Ok::<_, ()>(h.finalize())
+    };
+    let huella = match descarga.await {
+        Ok(h) => h,
+        Err(_) => {
+            let _ = fs::remove_file(&tmp_path);
+            return Err("No se pudo descargar la actualización.".into());
+        }
+    };
+    if !scan3d_core::firma::verificar_huella(FIRMA_PUBLICA, papel_instalador(), &huella, &sig) {
+        let _ = fs::remove_file(&tmp_path);
+        return Err("La firma no coincide. La descarga se borró y no se instaló nada.".into());
+    }
+    fs::rename(&tmp_path, &final_path).map_err(|e| e.to_string())?;
+    let _ = app
+        .opener()
+        .open_path(final_path.to_string_lossy().to_string(), None::<&str>);
+    Ok(json!({ "ok": true, "version": ver, "ruta": final_path.to_string_lossy() }))
 }
 
 #[tauri::command]
@@ -1332,6 +1452,7 @@ fn main() {
             carga_fallo,
             sucio,
             buscar_actualizacion,
+            instalar_actualizacion,
             abrir_url,
             info_equipo,
             drive_estado,
