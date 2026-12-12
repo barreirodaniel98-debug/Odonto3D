@@ -1062,7 +1062,7 @@ fn parse_semver(v: &str) -> (u32, u32, u32) {
 
 /// Clave pública ed25519 del autor (base64). Se genera con:  python scripts/firma.py generar
 /// Mientras esté vacía, la app no aplica estilos remotos ni instala nada: solo avisa de la versión nueva.
-const FIRMA_PUBLICA: &str = "";
+const FIRMA_PUBLICA: &str = "SfRgiBNg96Hr5ubcvUrmhzy/oVa+zNtfaq3jxk1I6lo=";
 const CSS_FIRMADO: &str = "style-override.firmado.css";
 const LIMITE_INSTALADOR: u64 = 1024 * 1024 * 1024;
 
